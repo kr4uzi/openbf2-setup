@@ -5,8 +5,8 @@
 ;
 ;   ISCC /DAppVersion=0.3.0-rc2 /DVersionInfo=0.3.0 /DSourceDir=<build>\app /DOutputDir=<dir> /DOutputBaseFilename=openbf2-windows-setup OpenBF2.iss
 ;
-; AppVersion is the OpenBF2 release (Settings > Apps shows it); VersionInfo, its numeric part for the file version,
-; defaults to AppVersion.
+; AppVersion is the OpenBF2 release (Settings > Apps shows it); VersionInfo, its numeric part for the installer's file
+; version, defaults to AppVersion. The setup's own version is only in OpenBF2.exe's file version.
 ;
 ; With /DSign and the sign tool "openbf2" (ISCC "/Sopenbf2=$q<repo>\windows\sign.cmd$q $f"), the installer and the
 ; uninstaller it writes are signed; the application folder is signed before (windows\build-release.ps1 -Sign).

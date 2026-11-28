@@ -248,7 +248,8 @@ AppImage and Flatpak wrappers accept the same environment variable to repeat the
 producer-root checks when wrapping an already validated portable tree.
 
 The installed `bin/qt.conf` selects `../lib/qt6/plugins` through a relative prefix.
-`share/openbf2/release.json` records engine/setup revisions, toolchain, SDK identity and input
+`share/openbf2/release.json` records the OpenBF2 release (`version`), the setup's own version
+(`setup_version`), engine/setup revisions, toolchain, SDK identity and input
 metadata digests; `files.sha256` records final staged bytes. Inputs are read-only.
 The scripts never publish or submit PRs.
 
