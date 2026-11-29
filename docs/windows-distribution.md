@@ -23,7 +23,7 @@ and the `client=` and `punkbuster=` lines of an earlier `Setup/Launch.txt` are i
 
 Prerequisites on the builder: Visual Studio 2022 (MSVC x64, its CMake and Ninja), Rust with the
 `x86_64-pc-windows-msvc` target and the locked dependencies fetched, Boost headers 1.86 or newer, a static
-zlib, Qt 6.5 or newer for `msvc2022_64`, and SDL3 3.2 or newer; for the installer also DXSETUP's files from
+zlib, Qt 6.5 or newer for `msvc2022_64`, and SDL3 3.2 or newer; for the installer also six files of
 Microsoft's DirectX June 2010 redist and Inno Setup 6. Builds never download anything. `ci/fetch-dependencies.sh`
 (Git Bash, inside the developer environment) fetches all of them at the versions and hashes of `ci/versions.env`
 and prints the CMake options.
@@ -50,9 +50,11 @@ client choice), `application_checks` and the two Qt workflow checks. With the ow
 
 The developer smoke mode renders every page: `app\OpenBF2.exe --smoke-test NEW_DIRECTORY`.
 
-With `-DSETUP_DIRECTX_REDIST=<folder>` the build copies DXSETUP's five files into `app\directx\`, each only with
-its known SHA-256. With `-DSETUP_ISCC=<ISCC.exe>` the `installer` target builds
-`installer\openbf2-windows-setup.exe` from `windows/OpenBF2.iss`.
+With `-DSETUP_DIRECTX_REDIST=<folder>` the build copies six files of Microsoft's DirectX June 2010 redist into
+`app\directx\`, each only with its known SHA-256: the cab of the 64-bit `d3dx9_25.dll` and the setup files that the
+redist's `DIRECTX REDIST.TXT` requires in any distribution of the runtime. With `-DSETUP_ISCC=<ISCC.exe>` the
+`installer` target builds `installer\openbf2-windows-setup.exe` from `windows/OpenBF2.iss`; it needs
+`SETUP_DIRECTX_REDIST`.
 
 The release build, as OpenBF2's workflow runs it, in the developer environment with the variables that
 `ci/fetch-dependencies.sh` prints (`SETUP_BOOST_ROOT`, `SETUP_QT_ROOT`, `SETUP_SDL3_ROOT`, `ZLIB_LIBRARY`,
@@ -75,7 +77,7 @@ The build tree's `app\` folder is the application as it is shipped, and can be z
 | `OpenBF2.exe` | the setup assistant and launcher |
 | `Qt6*.dll`, `platforms\`, `styles\`, `imageformats\`, `generic\`, `tls\` | Qt, deployed by `windeployqt` (`tls\` for provider files downloaded over https) |
 | `vcruntime140*.dll`, `msvcp140*.dll`, `concrt140.dll` | the Visual C++ runtime of `OpenBF2.exe`, app-local from the compiler's redistributable folder |
-| `directx\` | Microsoft's DXSETUP with the cab of the 64-bit `d3dx9_25.dll` (see below) |
+| `directx\` | Microsoft's cab of the 64-bit `d3dx9_25.dll` with the setup files it requires (see below) |
 | `setup\` | the content manifests (`content-*.tsv`) |
 | `licences\` | the licences of the setup, Qt, SDL3 and the Rust dependencies |
 | `x64\` | the client package as the engine's build supplies it |
@@ -119,15 +121,17 @@ An unsigned installer works the same, but SmartScreen asks before it runs.
 
 ## The DirectX runtime of the 64-bit client
 
-The 64-bit client needs Microsoft's 64-bit `d3dx9_25.dll` (April 2005); without it, it shows a message and quits.
-`src/directx.h`:
+The 64-bit client needs Microsoft's 64-bit `d3dx9_25.dll` (April 2005), which Windows does not ship (`src/directx.h`).
+The installer puts it in place, without administrator rights:
 
-1. After an installation, OpenBF2 looks on the user's disc for `directx\Apr2005_d3dx9_25_x64.cab` (the regular and
-   the Deluxe disc carry it; any file of that name with the known SHA-256 counts), unpacks `d3dx9_25.dll` from it
-   with Windows' own cabinet API, checks its SHA-256 and puts it into `x64\`. Nothing from the disc is run.
-2. When the 64-bit client is started and finds neither its own copy nor the system's (System32), OpenBF2 asks
-   whether to run Microsoft's DXSETUP from `directx\` (`/silent`); Windows asks for administrator rights.
-   Declined or failed, the start stops with a message saying the runtime is missing.
+1. Its licence page shows Microsoft's terms for the DirectX files (`third_party/DirectX-EULA.txt`: the English text
+   of the redist's own `dsetup32.dll`, with a preface naming the files); the user accepts them to install. The file
+   also goes into `licences\`.
+2. After copying the files, it unpacks `d3dx9_25.dll` from `directx\Apr2005_d3dx9_25_x64.cab` into `x64\` with
+   Windows' own `expand.exe` and keeps it only with its known SHA-256 (the same DLL as on the regular and Deluxe
+   discs). DXSETUP is not run. An update leaves a valid copy as it is; the uninstaller removes it.
+3. Should the DLL still be missing when the client starts (neither its own copy nor System32's), OpenBF2 stops with a
+   message to run the installer again.
 
 ## Where an installation keeps its data
 

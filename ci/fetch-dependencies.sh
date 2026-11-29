@@ -98,12 +98,12 @@ if [[ $windows ]]; then
 
   # Microsoft's redist unpacks itself (a signed Microsoft program); only DXSETUP's five files are kept, each by hash
   directx="$prefix/directx"
-  if [[ ! -f "$directx/DXSETUP.exe" ]]; then
+  if [[ ! -f "$directx/DXSETUP.exe" || ! -f "$directx/dxdllreg_x86.cab" ]]; then
     fetch "$DIRECTX_REDIST_URL" "$downloads/directx_Jun2010_redist.exe" "$DIRECTX_REDIST_SHA256"
     rm -rf "$downloads/dxredist" "$directx" && mkdir -p "$downloads/dxredist" "$directx"
     # Git Bash would take the /switches for paths and rewrite them
     MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL='*' "$downloads/directx_Jun2010_redist.exe" /Q "/T:$(cygpath -w "$downloads/dxredist")" || true
-    for file in DXSETUP.exe DSETUP.dll dsetup32.dll dxupdate.cab Apr2005_d3dx9_25_x64.cab; do
+    for file in DXSETUP.exe DSETUP.dll dsetup32.dll dxupdate.cab dxdllreg_x86.cab Apr2005_d3dx9_25_x64.cab; do
       [[ -f "$downloads/dxredist/$file" ]] || { echo "DirectX redist: $file missing" >&2; exit 1; }
       cp "$downloads/dxredist/$file" "$directx/"
     done
