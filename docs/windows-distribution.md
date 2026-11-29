@@ -125,8 +125,8 @@ The 64-bit client needs Microsoft's 64-bit `d3dx9_25.dll` (April 2005), which Wi
 The installer puts it in place, without administrator rights:
 
 1. Its licence page shows Microsoft's terms for the DirectX files (`third_party/DirectX-EULA.txt`: the English text
-   of the redist's own `dsetup32.dll`, with a preface naming the files); the user accepts them to install. The file
-   also goes into `licences\`.
+   of the redist's own `dsetup32.dll`, after a line on OpenBF2's MIT licence); the user accepts them to install. The
+   file also goes into `licences\`.
 2. After copying the files, it unpacks `d3dx9_25.dll` from `directx\Apr2005_d3dx9_25_x64.cab` into `x64\` with
    Windows' own `expand.exe` and keeps it only with its known SHA-256 (the same DLL as on the regular and Deluxe
    discs). DXSETUP is not run. An update leaves a valid copy as it is; the uninstaller removes it.

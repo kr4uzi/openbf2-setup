@@ -1,13 +1,4 @@
-﻿OpenBF2 includes files of Microsoft's DirectX End-User Runtimes (June 2010), unmodified: DXSETUP.exe, DSETUP.dll,
-dsetup32.dll, dxupdate.cab, dxdllreg_x86.cab and Apr2005_d3dx9_25_x64.cab, in the directx folder of the installation.
-The installer unpacks d3dx9_25.dll, which the 64-bit client of OpenBF2 needs, from Apr2005_d3dx9_25_x64.cab into the
-x64 folder. Microsoft's license terms below apply to these files; they are Microsoft's, redistributed under the
-terms of the DirectX redistributable.
-
-OpenBF2 itself is free software under the MIT License. Its licence and the notices of the other components it
-includes are in the licences folder of the installation.
-
-----------------------------------------------------------------------------------------------------------------------
+﻿OpenBF2 is free software under the MIT License. Its licence and the notices of the other components it includes are in the licences folder of the installation.
 
 MICROSOFT SOFTWARE LICENSE TERMS
 MICROSOFT DIRECTX END USER RUNTIME
