@@ -374,9 +374,7 @@ struct Window::Impl {
 	QToolButton* unlock;
 	QPushButton* advancedButton;
 	QWidget* advancedSwitches;
-	QComboBox* clientChoice;
 	QCheckBox* tutorial;
-	QLineEdit* punkbuster;
 	// the demo to play: a recording found in the game's Demos folder, one chosen anywhere, or a path typed
 	QComboBox* demo;
 	// Setup/Demo.con, which plays a recording; carried with the options
@@ -543,14 +541,6 @@ struct Window::Impl {
 		form->addWidget(new QLabel("Online services"), 1, 0); form->addWidget(onlineRow, 1, 1);
 		auto smallStatus = onlineRow->status->font(); smallStatus.setPointSizeF(smallStatus.pointSizeF() - 1); onlineRow->status->setFont(smallStatus);
 		form->addWidget(onlineRow->status, 2, 1, 1, 3);
-		// Windows ships both clients: the 64-bit one, and the 32-bit one which PunkBuster needs
-		clientChoice = new QComboBox; clientChoice->setObjectName("clientChoice"); clientChoice->setAccessibleName("Client");
-		clientChoice->addItem("64-bit", QString("x64")); clientChoice->addItem("32-bit, for PunkBuster servers", QString("x86"));
-		auto clientLabel = new QLabel("Client");
-		form->addWidget(clientLabel, 3, 0); form->addWidget(clientChoice, 3, 1);
-#if !defined(Q_OS_WIN)
-		clientLabel->hide(); clientChoice->hide();
-#endif
 		launcher->addLayout(form);
 		buildAdvanced();
 		auto arguments = new QHBoxLayout;
@@ -575,7 +565,6 @@ struct Window::Impl {
 		QObject::connect(mods, &QComboBox::currentIndexChanged, &shell, [this] { edited(); });
 		for (auto control : {noSound, multi}) QObject::connect(control, &QCheckBox::toggled, &shell, [this] { edited(); });
 		for (auto control : {positionX, positionY}) QObject::connect(control, &QSpinBox::valueChanged, &shell, [this] { edited(); });
-		QObject::connect(clientChoice, &QComboBox::currentIndexChanged, &shell, [this] { edited(); });
 		QObject::connect(tutorial, &QCheckBox::toggled, &shell, [this] { edited(); });
 		QObject::connect(qApp, &QApplication::applicationStateChanged, &shell, [this](Qt::ApplicationState state) {
 			if (state == Qt::ApplicationActive && shown == Page::launcher && !busy) send(Kind::activated);
@@ -632,13 +621,11 @@ struct Window::Impl {
 		port->setMaximumWidth(100); password->setMaximumWidth(160);
 		join->addWidget(server, 1); join->addWidget(new QLabel("Port")); join->addWidget(port); join->addWidget(new QLabel("Password")); join->addWidget(password);
 		grid->addWidget(new QLabel("Join a server"), 8, 0); grid->addLayout(join, 8, 1, 1, 3);
-		// the DirectX check and PunkBuster exist only for the Windows clients
-		skipDxCheck = new QCheckBox("Skip the DirectX check"); punkbuster = new QLineEdit;
-		punkbuster->setAccessibleName("PunkBuster folder"); punkbuster->setPlaceholderText("the game’s pb folder; one per instance, 32-bit client");
-		auto punkbusterLabel = new QLabel("PunkBuster folder");
-		grid->addWidget(skipDxCheck, 6, 0, 1, 2); grid->addWidget(punkbusterLabel, 7, 0); grid->addWidget(punkbuster, 7, 1, 1, 3);
+		// the DirectX check exists only for the Windows client
+		skipDxCheck = new QCheckBox("Skip the DirectX check");
+		grid->addWidget(skipDxCheck, 6, 0, 1, 2);
 #if !defined(Q_OS_WIN)
-		skipDxCheck->hide(); punkbusterLabel->hide(); punkbuster->hide();
+		skipDxCheck->hide();
 #endif
 		layout->addWidget(advancedSwitches);
 		// the tools: each keeps the dialog's changes and leaves it for its own page
@@ -657,7 +644,6 @@ struct Window::Impl {
 
 		QObject::connect(advancedButton, &QPushButton::clicked, &shell, [this] { openAdvanced(); });
 		QObject::connect(skipDxCheck, &QCheckBox::toggled, &shell, [this] { edited(); });
-		QObject::connect(punkbuster, &QLineEdit::textEdited, &shell, [this] { edited(); });
 		QObject::connect(demo, &QComboBox::currentTextChanged, &shell, [this] { edited(); });
 	}
 	LaunchOptions currentOptions() const;
@@ -764,7 +750,7 @@ struct Window::Impl {
 	void applyAdvanced(const LaunchOptions& options) {
 		noSound->setChecked(options.no_sound); multi->setChecked(options.multi);
 		positionX->setValue(options.window_x); positionY->setValue(options.window_y);
-		setDemo(text(options.demo)); skipDxCheck->setChecked(options.skip_dx_check); punkbuster->setText(text(options.punkbuster));
+		setDemo(text(options.demo)); skipDxCheck->setChecked(options.skip_dx_check);
 		server->setText(text(options.server)); port->setValue(options.port); password->setText(text(options.password));
 		player->setText(text(options.player));
 	}
@@ -773,7 +759,7 @@ struct Window::Impl {
 		options.window_x = positionX->value(); options.window_y = positionY->value();
 		options.demo = demoValue().toStdString();
 #if defined(Q_OS_WIN)
-		options.skip_dx_check = skipDxCheck->isChecked(); options.punkbuster = punkbuster->text().trimmed().toStdString();
+		options.skip_dx_check = skipDxCheck->isChecked();
 #endif
 		options.server = server->text().toStdString(); options.port = port->value(); options.password = password->text().toStdString();
 		options.player = player->text().toStdString();
@@ -812,7 +798,7 @@ struct Window::Impl {
 		optionHint->setVisible(!always->isChecked());
 		windowSize->setVisible(!fullscreen->isChecked());
 		const bool locked = !unlock->isChecked();
-		for (QWidget* control : std::initializer_list<QWidget*>{mods, movies, fullscreen, onlineRow, tutorial, clientChoice, advancedSwitches}) control->setEnabled(locked);
+		for (QWidget* control : std::initializer_list<QWidget*>{mods, movies, fullscreen, onlineRow, tutorial, advancedSwitches}) control->setEnabled(locked);
 
 		// a demo replaces joining a server
 		const bool playsDemo = !demoValue().isEmpty();
@@ -912,7 +898,6 @@ void Window::ShowLauncher(const LaunchOptions& options, const std::vector<Mod>& 
 	i.mods->setCurrentIndex(i.mods->findData(text(options.mod))); i.movies->setChecked(options.skip_movies); i.fullscreen->setChecked(options.fullscreen);
 	i.width->setValue(options.width); i.height->setValue(options.height);
 	i.always->setChecked(options.always_show); i.unlock->setChecked(!options.override.empty()); i.command->setText(text(options.override));
-	i.clientChoice->setCurrentIndex(options.client == "x86" ? 1 : 0);
 	i.otherSource = options.other_source; i.otherUrl = options.other_url; i.providerFolder = options.provider_folder;
 	if (provider_online(options.online) && !options.provider.services.empty()) i.kept[options.online] = options.provider;
 	i.selectOnline(options.online); i.fillProvider();
@@ -972,9 +957,6 @@ LaunchOptions Window::Impl::currentOptions() const {
 	options.mod = i.mods->currentData().toString().toStdString(); options.skip_movies = i.movies->isChecked(); options.fullscreen = i.fullscreen->isChecked();
 	options.width = i.width->value(); options.height = i.height->value();
 	options.always_show = i.always->isChecked(); if (i.unlock->isChecked()) options.override = i.command->text().toStdString();
-#if defined(Q_OS_WIN)
-	options.client = i.clientChoice->currentData().toString().toStdString();
-#endif
 	options.demo_config = i.demoConfig;
 	options.online = i.currentOnline();
 	options.other_source = i.otherSource; options.other_url = i.otherUrl; options.provider_folder = i.providerFolder;

@@ -1,6 +1,6 @@
 # OpenBF2.exe: the shared Qt front end (cmake/frontend.cmake) as a Windows application. The build tree's
 # app\ folder is the application as it is shipped: OpenBF2.exe, the Qt DLLs and plugins (windeployqt),
-# setup\ with the content manifests, licences\, and the client packages x64\ and x86\ when given.
+# setup\ with the content manifests, licences\, and the client package x64\ when given.
 set(app_dir "${CMAKE_BINARY_DIR}/app")
 add_executable(OpenBF2 WIN32 ${frontend_application_sources} OpenBF2.rc OpenBF2.manifest)
 target_link_libraries(OpenBF2 PRIVATE bf2_setup_frontend)
@@ -27,11 +27,10 @@ add_custom_command(TARGET OpenBF2 POST_BUILD
     --skip-plugin-types networkinformation "$<TARGET_FILE:OpenBF2>"
   VERBATIM)
 
-# The client packages are supplied by the engine's build, never fetched here: the x64 one (BF2.exe with its
-# DLLs and BF2OpenAL.dll) and the x86 one for PunkBuster servers. Each folder is copied as it is.
+# The client package is supplied by the engine's build, never fetched here: the x64 one (BF2.exe with its DLLs and
+# BF2OpenAL.dll). The folder is copied as it is. The 32-bit client is not shipped.
 set(SETUP_CLIENT_X64 "" CACHE PATH "Folder with the x64 client package (BF2.exe and its DLLs)")
-set(SETUP_CLIENT_X86 "" CACHE PATH "Folder with the x86 client package (BF2.exe and its DLLs)")
-foreach(arch IN ITEMS x64 x86)
+foreach(arch IN ITEMS x64)
   string(TOUPPER "${arch}" option)
   set(client "${SETUP_CLIENT_${option}}")
   if(client)
@@ -100,7 +99,7 @@ if(SETUP_ISCC)
       "${CMAKE_CURRENT_SOURCE_DIR}/OpenBF2.iss"
     VERBATIM)
   add_dependencies(installer OpenBF2)
-  foreach(arch IN ITEMS x64 x86)
+  foreach(arch IN ITEMS x64)
     if(TARGET bf2_setup_client_${arch})
       add_dependencies(installer bf2_setup_client_${arch})
     endif()

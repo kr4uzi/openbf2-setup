@@ -145,12 +145,10 @@ int main(int argc, char** argv) {
 		auto layout = macClientLayout(contents);
 		const char* usage = "Usage: OpenBF2 [--check-client | --smoke-test NEW_DIRECTORY | --test-home DIRECTORY]\n";
 #elif defined(Q_OS_WIN)
-		// OpenBF2\OpenBF2.exe with setup\ (the manifests) and the two client packages x64\
-		// and x86\ beside it
+		// OpenBF2\OpenBF2.exe with setup\ (the manifests) and the client package x64\ beside it
 		auto folder = std::filesystem::path{QCoreApplication::applicationDirPath().toStdWString()};
 		auto manifests = folder / "setup";
 		auto layout = windowsClientLayout(folder / "x64");
-		auto x86 = windowsClientLayout(folder / "x86");
 		const char* usage = "Usage: OpenBF2 [--launcher | --check-client | --smoke-test NEW_DIRECTORY | --test-home DIRECTORY]\n";
 #else
 		QApplication::setDesktopFileName("org.openbf2.Setup");
@@ -161,11 +159,7 @@ int main(int argc, char** argv) {
 		const char* usage = "Usage: OpenBF2 [--launcher | --install-desktop | --check-client | --smoke-test NEW_DIRECTORY]\n";
 #endif
 		if (arguments.size() == 2 && arguments[1] == "--check-client") {
-#if defined(Q_OS_WIN)
-			bool present = assistant::clientPresent(layout) || assistant::clientPresent(x86);
-#else
 			bool present = assistant::clientPresent(layout);
-#endif
 			std::cout << (present ? "Native client files are present.\n" : "Native client files are missing or not executable.\n");
 			return present ? 0 : 1;
 		}
@@ -211,9 +205,6 @@ int main(int argc, char** argv) {
 #endif
 		Store store(support, profiles);
 		Client client(layout, support, home);
-#if defined(Q_OS_WIN)
-		client.Alternative(x86);
-#endif
 		Microphone microphone(true);
 		Setup application(window, installer, store, client, microphone);
 		int code = 0;

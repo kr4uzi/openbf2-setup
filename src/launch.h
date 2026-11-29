@@ -44,8 +44,6 @@ namespace setup {
 		std::string override;
 		// the pages at every start, not only with the Option key. no switch: the application's own
 		bool always_show = false;
-		// Windows only: which client starts, "x64" or "x86" (the 32-bit one, which PunkBuster servers need)
-		std::string client = "x64";
 
 		// the online services: "" the game's own (retail), "openspy" or "bf2hub" (presets the application carries) or
 		// "other" (the user's provider file, Setup/Provider-Other.json). the chosen file goes to the game as
@@ -67,7 +65,6 @@ namespace setup {
 		// ignores it. +help is never passed: it prints the usage and ends the start-up
 		bool tutorial_messages = true;
 		bool skip_dx_check = false;   // +skipDXCheck 1: no DirectX version check (Windows)
-		std::string punkbuster;       // +pbPath, PunkBuster's folder for several instances (Windows, 32-bit client)
 		// a recorded demo to play, which replaces joining a server: a .bf2demo, or a .con with its demo options;
 		// relative to the game folder (Demos/<name>.bf2demo, where the game records) or absolute. a .con is passed
 		// as +demo <con>; for a .bf2demo the launcher writes demo_config, which names it, and passes that

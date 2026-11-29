@@ -193,13 +193,8 @@ int main(int argc, char** argv)
 			}
 		}
 
-		// the client choice
-		setup::LaunchOptions options;
-		check(options.client == "x64", "the 64-bit client is not the default");
-		options.client = "x86";
-		check(setup::parse_launch(setup::launch_text(options)).client == "x86" && setup::parse_launch("client=other\n").client == "x64", "client choice round trip");
-		auto layout = setup::windowsClientLayout(root / "app/x86");
-		check(layout.executable == root / "app/x86/BF2.exe" && !session::clientPresent(layout), "the x86 layout");
+		// a Launch.txt of an earlier version, with the 32-bit client and a PunkBuster folder chosen: both are ignored
+		check(setup::parse_launch("client=x86\npunkbuster=C:/pb\n") == setup::LaunchOptions{}, "the 32-bit client's options were not ignored");
 
 		fs::remove_all(root);
 		std::cout << checks << " Windows session checks passed\n";

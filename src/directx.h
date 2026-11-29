@@ -1,5 +1,5 @@
-// The 64-bit DirectX 9 runtime of the Windows x64 client: d3dx9_25.dll of April 2005. The 32-bit client uses the
-// copy in the game folder; the 64-bit client needs Microsoft's 64-bit build, which the game's own disc carries in
+// The 64-bit DirectX 9 runtime of the Windows x64 client: d3dx9_25.dll of April 2005. The client needs Microsoft's
+// 64-bit build (the game folder's copy is 32-bit), which the game's own disc carries in
 // directx\Apr2005_d3dx9_25_x64.cab (regular and Deluxe discs). The setup takes it from there, without running
 // anything from the disc; without it, Microsoft's DirectX setup from the application's directx\ folder installs it.
 #pragma once

@@ -117,6 +117,3 @@ deleting the data folder removes symbolic links, not their targets.
 
 ## Limits
 
-- The 32-bit Windows client loads `binkw32.dll` and PunkBuster from its working
-  directory, which a linked generation does not provide; removing that
-  dependency is tracked in the engine repository.

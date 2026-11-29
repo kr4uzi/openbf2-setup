@@ -1,6 +1,6 @@
 ; The Windows installer, openbf2-windows-setup.exe (Inno Setup 6). It installs the application folder as the
-; build stages it (OpenBF2.exe, Qt, the Visual C++ runtime, setup\, licences\, directx\, the client packages x64\
-; and x86\) for the current user, without administrator rights, and then starts OpenBF2, which installs the game
+; build stages it (OpenBF2.exe, Qt, the Visual C++ runtime, setup\, licences\, directx\, the client package x64\)
+; for the current user, without administrator rights, and then starts OpenBF2, which installs the game
 ; from the user's disc. The all-users mode follows later (kr4uzi/openbf2-setup issue #1).
 ;
 ;   ISCC /DAppVersion=0.3.0-rc2 /DVersionInfo=0.3.0 /DSourceDir=<build>\app /DOutputDir=<dir> /DOutputBaseFilename=openbf2-windows-setup OpenBF2.iss
@@ -78,6 +78,10 @@ Name: "{userdesktop}\OpenBF2"; Filename: "{app}\OpenBF2.exe"; Tasks: desktopicon
 [Run]
 ; with the launcher page, never straight into the game: after an update or a repair the user sees what changed
 Filename: "{app}\OpenBF2.exe"; Parameters: "--launcher"; Description: "Start OpenBF2"; Flags: nowait postinstall skipifsilent
+
+[InstallDelete]
+; the 32-bit client which earlier versions shipped for PunkBuster servers
+Type: filesandordirs; Name: "{app}\x86"
 
 [UninstallDelete]
 ; the 64-bit d3dx9_25.dll which OpenBF2 took from the game disc (src/directx.h)

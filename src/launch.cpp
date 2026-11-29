@@ -126,9 +126,6 @@ std::vector<std::string> setup::launch_arguments(const LaunchOptions& options)
 	if (options.skip_dx_check)
 		arguments.insert(arguments.end(), { "+skipDXCheck", "1" });
 
-	if (auto folder = unquoted(options.punkbuster); !folder.empty())
-		arguments.insert(arguments.end(), { "+pbPath", folder });
-
 	if (!demo.empty() && !demo_recording(demo))
 		arguments.insert(arguments.end(), { "+demo", demo });
 	else if (!demo.empty() && !options.demo_config.empty())
@@ -142,7 +139,7 @@ bool setup::has_advanced_options(const LaunchOptions& options)
 	// the online services and the tutorial messages are on the launcher page itself
 	auto defaults = LaunchOptions{};
 	return options.no_sound || options.multi || options.window_x != defaults.window_x
-		|| options.window_y != defaults.window_y || options.skip_dx_check || !options.punkbuster.empty()
+		|| options.window_y != defaults.window_y || options.skip_dx_check
 		|| !options.demo.empty() || !clean(options.server).empty() || !clean(options.player).empty();
 }
 
@@ -295,7 +292,6 @@ std::string setup::launch_text(const LaunchOptions& options)
 		<< "player=" << clean(options.player) << '\n'
 		<< "override=" << clean(options.override) << '\n'
 		<< "always_show=" << (options.always_show ? 1 : 0) << '\n'
-		<< "client=" << (options.client == "x86" ? "x86" : "x64") << '\n'
 		<< "online=" << (valid_online(options.online) ? options.online : std::string{}) << '\n'
 		<< "other_source=" << clean(options.other_source) << '\n'
 		<< "other_url=" << (valid_provider_url(clean(options.other_url)) ? clean(options.other_url) : std::string{}) << '\n'
@@ -305,7 +301,6 @@ std::string setup::launch_text(const LaunchOptions& options)
 		<< "window_y=" << options.window_y << '\n'
 		<< "tutorial_messages=" << (options.tutorial_messages ? 1 : 0) << '\n'
 		<< "skip_dx_check=" << (options.skip_dx_check ? 1 : 0) << '\n'
-		<< "punkbuster=" << unquoted(options.punkbuster) << '\n'
 		<< "demo=" << unquoted(options.demo) << '\n';
 	return text.str();
 }
@@ -346,8 +341,6 @@ LaunchOptions setup::parse_launch(const std::string& text)
 			options.override = clean(value);
 		else if (name == "always_show")
 			options.always_show = trim(value) == "1";
-		else if (name == "client")
-			options.client = trim(value) == "x86" ? "x86" : "x64";
 		else if (name == "online")
 			options.online = valid_online(trim(value)) ? trim(value) : std::string{};
 		else if (name == "other_source")
@@ -367,8 +360,6 @@ LaunchOptions setup::parse_launch(const std::string& text)
 			options.tutorial_messages = trim(value) != "0";
 		else if (name == "skip_dx_check")
 			options.skip_dx_check = trim(value) == "1";
-		else if (name == "punkbuster")
-			options.punkbuster = unquoted(value);
 		else if (name == "demo")
 			options.demo = unquoted(value);
 
