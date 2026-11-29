@@ -6,9 +6,10 @@ add_executable(OpenBF2 WIN32 ${frontend_application_sources} OpenBF2.rc OpenBF2.
 target_link_libraries(OpenBF2 PRIVATE bf2_setup_frontend)
 target_compile_definitions(OpenBF2 PRIVATE SETUP_UI_TEST_ROOT="${SETUP_SCRATCH}")
 set_target_properties(OpenBF2 PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${app_dir}" RUNTIME_OUTPUT_DIRECTORY_RELEASE "${app_dir}")
-# The version resource: the OpenBF2 release (setup_version, the top-level CMakeLists.txt), numeric where Windows needs it
+# The version resource (the top-level CMakeLists.txt): the file version is the setup's own, the product version the
+# OpenBF2 release, numeric where Windows needs it
 set_source_files_properties(OpenBF2.rc PROPERTIES COMPILE_DEFINITIONS
-  "SETUP_VERSION_COMMAS=${PROJECT_VERSION_MAJOR},${PROJECT_VERSION_MINOR},${PROJECT_VERSION_PATCH},0;SETUP_VERSION_NUMBER=\"${PROJECT_VERSION}\";SETUP_VERSION_STRING=\"${setup_version}\"")
+  "SETUP_FILE_VERSION_COMMAS=${PROJECT_VERSION_MAJOR},${PROJECT_VERSION_MINOR},${PROJECT_VERSION_PATCH},0;SETUP_FILE_VERSION=\"${PROJECT_VERSION}\";SETUP_PRODUCT_VERSION_COMMAS=${openbf2_release_major},${openbf2_release_minor},${openbf2_release_patch},0;SETUP_PRODUCT_VERSION=\"${openbf2_release}\"")
 
 file(MAKE_DIRECTORY "${app_dir}/setup" "${app_dir}/licences")
 file(COPY "${CMAKE_SOURCE_DIR}/core/content-150.tsv" "${CMAKE_SOURCE_DIR}/core/content-deluxe-150.tsv" "${CMAKE_SOURCE_DIR}/core/content-deluxe-base-150.tsv" "${CMAKE_SOURCE_DIR}/core/content-complete-150.tsv" DESTINATION "${app_dir}/setup")
@@ -94,7 +95,7 @@ if(SETUP_ISCC)
     set(sign_options "/DSign" "/Sopenbf2=$q${sign_command}$q $f")
   endif()
   add_custom_target(installer
-    COMMAND "${SETUP_ISCC}" /Q "/DAppVersion=${setup_version}" "/DVersionInfo=${PROJECT_VERSION}" "/DSourceDir=${app_dir}"
+    COMMAND "${SETUP_ISCC}" /Q "/DAppVersion=${openbf2_release}" "/DVersionInfo=${openbf2_release_number}" "/DSourceDir=${app_dir}"
       "/DOutputDir=${CMAKE_BINARY_DIR}/installer" "/DOutputBaseFilename=openbf2-windows-setup" ${sign_options}
       "${CMAKE_CURRENT_SOURCE_DIR}/OpenBF2.iss"
     VERBATIM)
