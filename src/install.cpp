@@ -533,22 +533,22 @@ fs::path install(const InstallOptions& o,Platform& platform) {
     secureDirectory(support/"Setup");secureDirectory(support/"GameData");
     auto lock=platform.lock(support/"Setup/Install.lock");
     run.transaction=support/"Setup/work";
-    // Validate the supported media by full SHA-256, before staging any payload.
+    // Validate the supported media by the full SHA-256 of its cabinet files, before staging any payload. An ISO is
+    // checked like a mounted DVD: the image's own bytes differ between ripping tools (padding, lead-out, volume
+    // descriptors) while the files on it do not.
     Cabinet discCab(contents.base,"");
     auto patch141Input=complete?includedPatch141(disc):View(o.patch141);
     auto p141=readSfx(patch141Input),p150=readSfx(View(o.patch150));
     std::string identities=complete?"openbf2-setup-v3\n":deluxe?"openbf2-setup-v2\n":"openbf2-setup-v1\n";
     struct Input {std::string name,expected;View view;};std::vector<Input> inputs;
-    if(fs::is_directory(o.disc)) {
-        inputs.push_back({"DVD data1.hdr",deluxe?"ae4800c392fa1bf730cbc90823b40ae772fe6b82ba28f15b48333c3cd002a350":"bf2ffc9c72c119c79639df5138c1a3bac2f7df78ae0adb9a124796e1665c5377",contents.base.at("data1.hdr")});
-        inputs.push_back({"DVD data1.cab",deluxe?"27a1a23e868b434517d39c9e68531442ed7674d15e802a0122ffb064bffa78e1":"6ac0645f56d4107b78c4f4c66658a19dff0630f72c0fc13ae86cf9f430f40181",contents.base.at("data1.cab")});
-        inputs.push_back({"DVD data2.cab",deluxe?"7bd10eb4a3740973171d38a952cc2c51bee8818ce923085d466f1cf9295a75b4":"6061bbfa63ed6e6cb98d90dd3cedd1db80a94b85e40bd556449a59e6c94448dc",contents.base.at("data2.cab")});
-        if(complete) {
-            inputs.push_back({"Special Forces data1.hdr","966a5bb19fb68a3d01286a27415dfbcf088f39b979224b236f8f157eaa14b6bd",contents.specialForces.at("data1.hdr")});
-            inputs.push_back({"Special Forces data1.cab","3318718c107a1b8699bebb02fe40a1e64e5c0449c394e47ee07c2631834a3803",contents.specialForces.at("data1.cab")});
-            inputs.push_back({"Special Forces data2.cab","4cc17a91ae7a391262bbb620d81231fc82c396f0cfc367013f5971cafc67bc0f",contents.specialForces.at("data2.cab")});
-        }
-    } else inputs.push_back({"DVD image",complete?"cf77875795c4d75f3c802e6cbaa75111c9887b730e743aafd3c63aef706f799d":deluxe?"7b462933353f89f5a7d7282987be61062a92d248fec125050039ba440765e99e":"2116a6b7107fdf1054e3fd86282f5db02b60c01658d7a4ca13e953d747b95854",View(o.disc)});
+    inputs.push_back({"DVD data1.hdr",deluxe?"ae4800c392fa1bf730cbc90823b40ae772fe6b82ba28f15b48333c3cd002a350":"bf2ffc9c72c119c79639df5138c1a3bac2f7df78ae0adb9a124796e1665c5377",contents.base.at("data1.hdr")});
+    inputs.push_back({"DVD data1.cab",deluxe?"27a1a23e868b434517d39c9e68531442ed7674d15e802a0122ffb064bffa78e1":"6ac0645f56d4107b78c4f4c66658a19dff0630f72c0fc13ae86cf9f430f40181",contents.base.at("data1.cab")});
+    inputs.push_back({"DVD data2.cab",deluxe?"7bd10eb4a3740973171d38a952cc2c51bee8818ce923085d466f1cf9295a75b4":"6061bbfa63ed6e6cb98d90dd3cedd1db80a94b85e40bd556449a59e6c94448dc",contents.base.at("data2.cab")});
+    if(complete) {
+        inputs.push_back({"Special Forces data1.hdr","966a5bb19fb68a3d01286a27415dfbcf088f39b979224b236f8f157eaa14b6bd",contents.specialForces.at("data1.hdr")});
+        inputs.push_back({"Special Forces data1.cab","3318718c107a1b8699bebb02fe40a1e64e5c0449c394e47ee07c2631834a3803",contents.specialForces.at("data1.cab")});
+        inputs.push_back({"Special Forces data2.cab","4cc17a91ae7a391262bbb620d81231fc82c396f0cfc367013f5971cafc67bc0f",contents.specialForces.at("data2.cab")});
+    }
     inputs.push_back({"Patch 1.41",expectedPatch(PatchSlot::Patch141).hash,patch141Input});
     inputs.push_back({"Patch 1.50",expectedPatch(PatchSlot::Patch150).hash,View(o.patch150)});
     uint64_t inputBytes=0;for(const auto& input:inputs)inputBytes+=input.view.size();run.begin("inputs",inputs.size(),inputBytes);

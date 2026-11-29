@@ -150,9 +150,11 @@ verification and measured time saved in the following round.
 | Deluxe data1.cab | 10,830,712 | `27a1a23e868b434517d39c9e68531442ed7674d15e802a0122ffb064bffa78e1` |
 | Deluxe data2.cab | 2,913,382,865 | `7bd10eb4a3740973171d38a952cc2c51bee8818ce923085d466f1cf9295a75b4` |
 
-Mounted-directory mode checks the same three cabinet identities and each
-selected loose file. ISO mode reads without mounting. Official patch pins and
-selector behavior are in [patch-verification.md](patch-verification.md).
+An ISO and a mounted DVD folder are both checked by the three cabinet identities
+and each selected loose file. The ISO's own SHA-256 is for reference only: images
+of the same disc from different ripping tools differ. ISO mode reads without
+mounting. Official patch pins and selector behavior are in
+[patch-verification.md](patch-verification.md).
 
 The Deluxe manifest has **3,030 files, 4,020,313,462 bytes**, including 213
 `mods/xpack` files totaling 908,325,784 bytes. It was derived by extracting this
