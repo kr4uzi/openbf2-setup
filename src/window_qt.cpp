@@ -546,7 +546,7 @@ struct Window::Impl {
 		launcher->addLayout(form);
 		buildAdvanced();
 		auto arguments = new QHBoxLayout;
-		auto argumentLabel = new QLabel("Arguments to bf2_client"); argumentLabel->setFont(smallFont); secondaryText(argumentLabel);
+		auto argumentLabel = new QLabel("Arguments"); argumentLabel->setFont(smallFont); secondaryText(argumentLabel);
 		arguments->addWidget(argumentLabel); arguments->addStretch();
 		launcherNote = new QLabel; launcherNote->setTextFormat(Qt::PlainText); launcherNote->setWordWrap(true); launcherNote->setFont(smallFont);
 		launcherNote->setAlignment(Qt::AlignRight | Qt::AlignVCenter); arguments->addWidget(launcherNote, 1); launcher->addLayout(arguments);
@@ -774,8 +774,8 @@ struct Window::Impl {
 		shell.setMinimumSize(shell.minimumSize().expandedTo(shell.minimumSizeHint()));
 		shell.resize(preferred.expandedTo(needed));
 	}
-	// the launcher page is as tall as its options need: the advanced section adds its height
-	void fitLauncher() { fit(QSize(std::max(shell.width(), 700), 500)); }
+	// the launcher page is as tall as its options need, with no empty space below the command line
+	void fitLauncher() { fit(QSize(std::max(shell.width(), 700), 0)); }
 	QVBoxLayout* page() { auto widget = new QWidget; auto layout = new QVBoxLayout(widget); pages->addWidget(widget); return layout; }
 	QLabel* label(QVBoxLayout* layout, const QString& value) {
 		auto label = new QLabel(value); label->setTextFormat(Qt::PlainText); label->setWordWrap(true); layout->addWidget(label); return label;
@@ -816,7 +816,7 @@ struct Window::Impl {
 		advancedButton->setVisible(launcher); advancedButton->setEnabled(true); voice->setEnabled(true); verify->setEnabled(true);
 		outer->setContentsMargins(launcher ? 40 : 28, launcher ? 38 : 24, launcher ? 40 : 28, 24);
 		auto font = heading->font(); font.setPointSize(launcher ? 20 : 22); font.setBold(!launcher); heading->setFont(font);
-		shell.setMinimumSize(launcher ? QSize(660, 480) : QSize(660, 520));
+		shell.setMinimumSize(launcher ? QSize(660, 0) : QSize(660, 520));
 		if (launcher) fitLauncher(); else fit(launcher != wasLauncher ? QSize(700, 560) : shell.size());
 		heading->setText(title); next->setText(action); next->setEnabled(true); back->setVisible(canBack); back->setEnabled(true);
 		if (!hidden) shell.show();
