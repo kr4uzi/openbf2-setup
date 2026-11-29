@@ -38,7 +38,7 @@ class Diagnostic {
 	size_t written = 0;
 public:
 	explicit Diagnostic(const std::filesystem::path& support) {
-		auto directory = support / "Setup/Logs";
+		auto directory = support / "Setup" / "Logs";
 		std::filesystem::path component;
 		for (const auto& part : directory) {
 			component /= part;
@@ -87,7 +87,7 @@ bool Client::Present() const { return assistant::clientPresent(m_Impl->layout); 
 
 task<int> Client::Run(const Installation& installation, LaunchOptions options) {
 	auto platform = nativePlatform();
-	auto lock = platform->lock(m_Impl->support / "Setup/Install.lock");
+	auto lock = platform->lock(m_Impl->support / "Setup" / "Install.lock");
 	auto& layout = m_Impl->layout;
 #if defined(Q_OS_WIN)
 	requireDirectX(layout.executable.parent_path());

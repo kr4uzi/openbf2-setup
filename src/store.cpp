@@ -17,7 +17,7 @@ Store::Store(std::filesystem::path support, std::filesystem::path profileHome)
 
 bool Store::HasInstallation() const
 {
-	auto current = m_Support / "Setup/Current.txt";
+	auto current = m_Support / "Setup" / "Current.txt";
 	// a symlink is reported as an installation, so that the verification refuses it instead of it being ignored
 	return std::filesystem::exists(current) || std::filesystem::is_symlink(std::filesystem::symlink_status(current));
 }

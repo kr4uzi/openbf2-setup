@@ -24,9 +24,17 @@
 
 using namespace setup;
 namespace {
+#if defined(Q_OS_WIN)
+// Qt reports Windows folders with forward slashes; every path built from them (the game's arguments, the
+// paths the pages show) takes the folder's separators, so they are converted to backslashes here
+std::filesystem::path windowsPath(const QString& folder) {
+	return std::filesystem::path{QDir::toNativeSeparators(folder).toStdWString()};
+}
+#endif
+
 std::filesystem::path homeDirectory() {
 #if defined(Q_OS_WIN)
-	return std::filesystem::path{QDir::homePath().toStdWString()};
+	return windowsPath(QDir::homePath());
 #else
 	auto home = qEnvironmentVariable("HOME").toStdString();
 	if (std::filesystem::path{home}.is_absolute()) return home;
@@ -146,7 +154,7 @@ int main(int argc, char** argv) {
 		const char* usage = "Usage: OpenBF2 [--check-client | --smoke-test NEW_DIRECTORY | --test-home DIRECTORY]\n";
 #elif defined(Q_OS_WIN)
 		// OpenBF2\OpenBF2.exe with setup\ (the manifests) and the client package x64\ beside it
-		auto folder = std::filesystem::path{QCoreApplication::applicationDirPath().toStdWString()};
+		auto folder = windowsPath(QCoreApplication::applicationDirPath());
 		auto manifests = folder / "setup";
 		auto layout = windowsClientLayout(folder / "x64");
 		const char* usage = "Usage: OpenBF2 [--launcher | --check-client | --smoke-test NEW_DIRECTORY | --test-home DIRECTORY]\n";
@@ -179,11 +187,11 @@ int main(int argc, char** argv) {
 #elif defined(Q_OS_WIN)
 		// the per-user installation: game data, setup state and keys (Registry.dat) in %LOCALAPPDATA%\OpenBF2,
 		// profiles where the game keeps them, Documents\Battlefield 2. A test home moves both
-		auto local = std::filesystem::path{QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation).toStdWString()};
-		auto documents = std::filesystem::path{QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation).toStdWString()};
+		auto local = windowsPath(QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation));
+		auto documents = windowsPath(QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation));
 		if (arguments.size() == 3 && arguments[1] == "--test-home") {
 			home = testPath(arguments[2]);
-			local = home / "AppData/Local";
+			local = home / "AppData" / "Local";
 			documents = home / "Documents";
 		}
 		else if (arguments.size() != 1 && !(arguments.size() == 2 && arguments[1] == "--launcher")) { std::cerr << usage; return 2; }

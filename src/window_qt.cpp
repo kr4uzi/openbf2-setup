@@ -191,7 +191,7 @@ protected:
 		if (event->mimeData()->hasUrls() && event->mimeData()->urls().size() == 1 && event->mimeData()->urls().first().isLocalFile()) event->acceptProposedAction();
 	}
 	void dropEvent(QDropEvent* event) override {
-		if (dropped) dropped(event->mimeData()->urls().first().toLocalFile().toStdWString());
+		if (dropped) dropped(QDir::toNativeSeparators(event->mimeData()->urls().first().toLocalFile()).toStdWString());
 		event->acceptProposedAction();
 	}
 };
@@ -254,8 +254,9 @@ public:
 		if (value) path->setText("Included on disc — Complete Edition");
 	}
 	bool automatic() const { return included; }
-	void select(const QString& selected) {
+	void select(const QString& chosenPath) {
 		if (!isEnabled() || included) return;
+		auto selected = QDir::toNativeSeparators(chosenPath);
 		path->setText(selected);
 		chosen(std::filesystem::path{selected.toStdString()});
 	}
@@ -292,8 +293,9 @@ public:
 			if (!selected.isEmpty()) select(selected);
 		});
 	}
-	void select(const QString& selected) {
+	void select(const QString& chosenPath) {
 		if (!isEnabled()) return;
+		auto selected = QDir::toNativeSeparators(chosenPath);
 		path->setText(selected);
 		chosen(std::filesystem::path{selected.toStdWString()});
 	}

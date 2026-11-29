@@ -139,7 +139,7 @@ task<std::optional<Installation>> Installer::QuickCheck()
 	co_return co_await m_Worker.Run([&]() -> std::optional<Installation> {
 		try {
 			auto platform = nativePlatform();
-			auto lock = platform->lock(m_Support / "Setup/Install.lock");
+			auto lock = platform->lock(m_Support / "Setup" / "Install.lock");
 			auto installation = ::current(m_Support);
 			if (::recentlyVerified(m_Support, installation, ::manifest(m_Manifests, installation.edition)))
 				return installation;
@@ -158,7 +158,7 @@ task<Installation> Installer::Verify()
 	co_return co_await m_Worker.Run([&] {
 		// a receipt alone is not enough: the client is only started on game data which was checked
 		auto platform = nativePlatform();
-		auto lock = platform->lock(m_Support / "Setup/Install.lock");
+		auto lock = platform->lock(m_Support / "Setup" / "Install.lock");
 		auto installation = ::current(m_Support);
 		auto manifest = ::manifest(m_Manifests, installation.edition);
 
