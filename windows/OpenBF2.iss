@@ -1,6 +1,6 @@
 ; The Windows installer, openbf2-windows-setup.exe (Inno Setup 6). It installs the application folder as the
-; build stages it (OpenBF2.exe, Qt, the Visual C++ runtime, setup\, licences\, directx\, the client packages x64\
-; and x86\) for the current user, without administrator rights, and then starts OpenBF2, which installs the game
+; build stages it (OpenBF2.exe, Qt, the Visual C++ runtime, setup\, licences\, directx\, the client package x64\)
+; for the current user, without administrator rights, and then starts OpenBF2, which installs the game
 ; from the user's disc. The all-users mode follows later (kr4uzi/openbf2-setup issue #1).
 ;
 ;   ISCC /DAppVersion=0.3.0-rc2 /DVersionInfo=0.3.0 /DSourceDir=<build>\app /DOutputDir=<dir> /DOutputBaseFilename=openbf2-windows-setup OpenBF2.iss
@@ -60,6 +60,8 @@ CloseApplications=yes
 ; its game data that it created itself, the links to the user's mods and into an installation used in place. This
 ; per-user installation writes only where the user can write anyway, so the guard protects nothing here.
 RedirectionGuard=no
+; Microsoft's terms for the DirectX files in directx\, from which the installer unpacks d3dx9_25.dll (CurStepChanged)
+LicenseFile=..\third_party\DirectX-EULA.txt
 #ifdef Sign
 SignTool=openbf2
 SignedUninstaller=yes
@@ -79,13 +81,52 @@ Name: "{userdesktop}\OpenBF2"; Filename: "{app}\OpenBF2.exe"; Tasks: desktopicon
 ; with the launcher page, never straight into the game: after an update or a repair the user sees what changed
 Filename: "{app}\OpenBF2.exe"; Parameters: "--launcher"; Description: "Start OpenBF2"; Flags: nowait postinstall skipifsilent
 
+[InstallDelete]
+; the 32-bit client which earlier versions shipped for PunkBuster servers
+Type: filesandordirs; Name: "{app}\x86"
+
 [UninstallDelete]
-; the 64-bit d3dx9_25.dll which OpenBF2 took from the game disc (src/directx.h)
+; the 64-bit d3dx9_25.dll which the installer unpacked from directx\ (CurStepChanged)
 Type: files; Name: "{app}\x64\d3dx9_25.dll"
 Type: dirifempty; Name: "{app}\x64"
 Type: dirifempty; Name: "{app}"
 
 [Code]
+const
+  D3dxSha256 = '10b09474bfe4e2bb395472628646bc5f353fbfbec976575c45eeff49984ebaa6';
+
+// The 64-bit client needs Microsoft's 64-bit d3dx9_25.dll, which Windows does not ship (src/directx.h). It is unpacked
+// from Microsoft's cab in directx\ with Windows' own expand.exe, into the client folder the user owns: no
+// administrator rights, and DXSETUP is not run. Only the known DLL stays.
+function D3dxInstalled(const Dll: String): Boolean;
+begin
+  Result := FileExists(Dll);
+  if Result then
+    Result := Lowercase(GetSHA256OfFile(Dll)) = D3dxSha256;
+end;
+
+procedure CurStepChanged(CurStep: TSetupStep);
+var
+  Dll, Arguments: String;
+  Code: Integer;
+begin
+  if CurStep <> ssPostInstall then
+    exit;
+  Dll := ExpandConstant('{app}\x64\d3dx9_25.dll');
+  if D3dxInstalled(Dll) then
+    exit;
+  DeleteFile(Dll);
+  Arguments := '"' + ExpandConstant('{app}\directx\Apr2005_d3dx9_25_x64.cab') + '" -F:d3dx9_25.dll "' + ExpandConstant('{app}\x64') + '"';
+  if not Exec(ExpandConstant('{sys}\expand.exe'), Arguments, '', SW_HIDE, ewWaitUntilTerminated, Code) then
+    Code := -1;
+  if (Code <> 0) or not D3dxInstalled(Dll) then
+  begin
+    DeleteFile(Dll);
+    SuppressibleMsgBox('Microsoft''s d3dx9_25.dll, which the 64-bit client needs, could not be unpacked from directx\Apr2005_d3dx9_25_x64.cab. '
+      + 'Run the installer again to retry.', mbError, MB_OK, IDOK);
+  end;
+end;
+
 // The version an earlier run installed for this user (Inno's uninstall entry), or '' on a first installation.
 function InstalledVersion(): String;
 begin

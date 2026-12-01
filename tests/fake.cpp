@@ -515,10 +515,6 @@ bool Store::ProfilesExist() const
 
 struct Client::Impl {};
 
-void Client::Alternative(ClientLayout)
-{
-}
-
 Client::Client(ClientLayout, std::filesystem::path, std::filesystem::path)
 {
 }

@@ -122,7 +122,7 @@ do. The setup app follows it as described here.
   since it prints the usage and ends the start-up). The Advanced
   Options dialog adds `+noSound 1`, `+multi 1`,
   `+wx <x> +wy <y>` (windowed only), on Windows
-  `+skipDXCheck 1` and `+pbPath <folder>`, joining a server at start
+  `+skipDXCheck 1`, joining a server at start
   (`+joinServer <host> +port <port>`, with `+password <password>` when one was
   given: its own argument, never quoted by the app, double quotes dropped, as the
   engine's parser wants it), and a recorded demo, which replaces joining: a

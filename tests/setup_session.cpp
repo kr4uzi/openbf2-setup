@@ -1,5 +1,4 @@
 #include "install.h"
-#include "directx.h"
 #include "edition.h"
 #include "patch.h"
 #include "session.h"
@@ -178,9 +177,9 @@ int main(int argc,char** argv){
                     {setup::LaunchOptions named;named.player="Name";check(setup::has_advanced_options(named),"the player name, in Advanced, did not count as advanced");}
                     advanced.fullscreen=true;check(setup::command_line(setup::launch_arguments(advanced)).find("+wx")==std::string::npos,"a window position was passed in fullscreen");
                     // the further switches of the engine; a demo replaces joining a server
-                    advanced.fullscreen=false;advanced.tutorial_messages=false;advanced.skip_dx_check=true;advanced.punkbuster="C:/pb two";
+                    advanced.fullscreen=false;advanced.tutorial_messages=false;advanced.skip_dx_check=true;
                     line=setup::command_line(setup::launch_arguments(advanced));
-                    check(line.find("+wy 20 +tutorialMessages 0 +skipDXCheck 1 +pbPath \"C:/pb two\"")!=std::string::npos,"the further switches");
+                    check(line.find("+wy 20 +tutorialMessages 0 +skipDXCheck 1")!=std::string::npos,"the further switches");
                     check(setup::parse_launch(setup::launch_text(advanced))==advanced,"further switches round trip");
                     advanced.demo="demos/round.con";line=setup::command_line(setup::launch_arguments(advanced));
                     check(line.find("+demo demos/round.con")!=std::string::npos&&line.find("+joinServer")==std::string::npos,"a demo did not replace joining a server");
@@ -270,9 +269,6 @@ int main(int argc,char** argv){
             }
             check(setup::provider_config_name("openspy")=="Provider-OpenSpy.json"&&setup::provider_config_name("bf2hub")=="Provider-BF2Hub.json"&&setup::provider_config_name("other")=="Provider-Other.json","the files the game reads");
             // the game's parser: at most 255 bytes and no double quote; the files the launcher passes; the game's refusal
-            {   // the 64-bit DirectX cab is found by its name and its SHA-256, never by the name alone
-                write(root/"fake.cab","not the cab");setup::Files disc{{"directx/apr2005_d3dx9_25_x64.cab",setup::View{root/"fake.cab"}}};
-                check(!setup::d3dxCab(disc)&&!setup::d3dxCab({}),"a file named like the DirectX cab was taken");}
             check(setup::game_path_problem(std::string(255,'a')).empty()&&!setup::game_path_problem(std::string(256,'a')).empty()&&!setup::game_path_problem("/a\"b").empty()&&setup::game_path_problem("/Users/A B/x.json").empty(),"the game's path limits");
             {auto files=online;files.online="other";files.provider=parsed;files.demo="Demos/a.con";
              check(setup::launch_files(files)==std::vector<std::pair<std::string,std::string>>{{"+demo","Demos/a.con"},{"+onlineProviderConfig",(fs::path{"/s/Setup"}/"Provider-Other.json").string()}}||setup::launch_files(files)==std::vector<std::pair<std::string,std::string>>{{"+onlineProviderConfig",(fs::path{"/s/Setup"}/"Provider-Other.json").string()},{"+demo","Demos/a.con"}},"the files the launcher passes");

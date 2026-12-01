@@ -1,5 +1,4 @@
 #include "installer.h"
-#include "directx.h"
 #include "existing.h"
 #include "install.h"
 #include "session.h"
@@ -97,15 +96,6 @@ task<Installation> Installer::Install(Media media, bool specialForces, std::func
 		auto installed = install(options, *platform);
 		// the installation verified every file before it published them: the first start need not again
 		::recordVerification(m_Support, Installation{ installed, edition }, options.manifest, *platform);
-#if defined(_WIN32)
-		// the game is installed whatever comes of this: without the runtime, starting the 64-bit client offers
-		// Microsoft's DirectX setup instead
-		if (!m_DirectX.empty() && !d3dxPresent(m_DirectX))
-			try {
-				if (auto cab = d3dxCab(readDisc(media.disc)))
-					extractD3dx(*cab, m_DirectX, m_Support / "Setup/work-directx");
-			} catch (const std::exception&) {}
-#endif
 		return installed;
 	});
 
@@ -149,7 +139,7 @@ task<std::optional<Installation>> Installer::QuickCheck()
 	co_return co_await m_Worker.Run([&]() -> std::optional<Installation> {
 		try {
 			auto platform = nativePlatform();
-			auto lock = platform->lock(m_Support / "Setup/Install.lock");
+			auto lock = platform->lock(m_Support / "Setup" / "Install.lock");
 			auto installation = ::current(m_Support);
 			if (::recentlyVerified(m_Support, installation, ::manifest(m_Manifests, installation.edition)))
 				return installation;
@@ -168,7 +158,7 @@ task<Installation> Installer::Verify()
 	co_return co_await m_Worker.Run([&] {
 		// a receipt alone is not enough: the client is only started on game data which was checked
 		auto platform = nativePlatform();
-		auto lock = platform->lock(m_Support / "Setup/Install.lock");
+		auto lock = platform->lock(m_Support / "Setup" / "Install.lock");
 		auto installation = ::current(m_Support);
 		auto manifest = ::manifest(m_Manifests, installation.edition);
 
