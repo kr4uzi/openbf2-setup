@@ -100,7 +100,9 @@ if(SETUP_ISCC)
     file(TO_NATIVE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/sign.cmd" sign_command)
     set(sign_options "/DSign" "/Sopenbf2=$q${sign_command}$q $f")
   endif()
+  # a build folder reused from a release with both clients still has app\x86, which Inno would pack
   add_custom_target(installer
+    COMMAND "${CMAKE_COMMAND}" -E rm -rf "${app_dir}/x86"
     COMMAND "${SETUP_ISCC}" /Q "/DAppVersion=${openbf2_release}" "/DVersionInfo=${openbf2_release_number}" "/DSourceDir=${app_dir}"
       "/DOutputDir=${CMAKE_BINARY_DIR}/installer" "/DOutputBaseFilename=openbf2-windows-setup" ${sign_options}
       "${CMAKE_CURRENT_SOURCE_DIR}/OpenBF2.iss"
