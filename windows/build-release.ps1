@@ -1,4 +1,4 @@
-# Non-interactive release build for CI: the Windows application with both client packages embedded, the tests and
+# Non-interactive release build for CI: the Windows application with the x64 client package embedded, the tests and
 # the installer. No downloads, no installs. Run it in an MSVC x64 developer environment (cl, cmake, ninja, cargo).
 #
 #   windows\build-release.ps1 CLIENT_X64_DIR OUTPUT.exe [BUILD_DIR] [-Release RELEASE] [-Sign]
