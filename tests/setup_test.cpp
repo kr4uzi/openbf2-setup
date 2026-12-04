@@ -357,7 +357,7 @@ int main()
 		machine.failures["verify"] = 1;
 		machine.script = { { Kind::verify }, quit() };
 	}, [] {
-		check(told("Game data could not be verified") && said("Repair the installation in /games/Battlefield 2"), "the folder to repair was not named");
+		check(told("Game data could not be verified") && said("Choose the installation in /games/Battlefield 2 again"), "the folder to repair was not named");
 	});
 
 	run("the plain start goes straight into the game", [](FakeMachine& machine) {

@@ -1,8 +1,8 @@
-// An existing Battlefield 2 1.50 installation which OpenBF2 uses in place (docs/existing-installation.md):
-// a retail or Steam folder, also one inside a Wine or Proton prefix. Its game data generation holds no
-// copies, only links into the folder: one for every mod below mods/, and the Python script folders. The
-// folder keeps working with the game it came with, its mods appear in OpenBF2, and settings saved by
-// either game are the same files. No core API here writes into the folder.
+// An existing Battlefield 2 1.50 installation which OpenBF2 takes its game files from (docs/existing-installation.md):
+// a retail or Steam folder, also one inside a Wine or Proton prefix. Its game data generation holds copies of
+// the files OpenBF2 needs (assets, languages, settings, scripts), checked while they are copied, and a link for
+// every other mod below the folder's mods/. The folder keeps working with the game it came with and its mods
+// appear in OpenBF2. No core API here writes into the folder.
 #pragma once
 #include "edition.h"
 #include "platform.h"
@@ -54,12 +54,14 @@ struct LinkOptions {
     Control control;
 };
 
-// Makes the linked generation GameData/1.50-<token> below the support root, verifies the folder's files
-// through its links and publishes it: Setup/Current.txt names it, its receipt names the folder. A
-// failed verification throws and leaves the current installation as it was.
+// Makes the generation GameData/1.50-<token> below the support root: copies the folder's game files into it,
+// checking them on the way, links the folder's other mods and publishes it: Setup/Current.txt names it, its
+// receipt names the folder. A failed check (or too little free space) throws and leaves the current installation
+// as it was.
 fs::path linkExisting(const LinkOptions& options, Platform& platform, LinkedReport* report = nullptr);
 
-// The full verification of a linked generation, through its links: every asset matches, the
+// The full verification of a generation from an existing installation, also through links (generations made
+// before the files were copied link into the folder): every asset matches, the
 // localization files which are there match, every settings file exists. Throws, naming the files
 // which do not, when anything else is found. Scripts and missing languages go to `report`.
 void verifyLinked(const fs::path& game, const fs::path& manifest, const Control& control = {}, LinkedReport* report = nullptr);

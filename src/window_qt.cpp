@@ -882,9 +882,9 @@ void Window::ShowInstall(bool linked) {
 	i.cancelling = false;
 	i.installStatus->setText(linked ? "Checking your installation…" : "Checking your media…");
 	for (auto bar : i.installProgress) { bar->setRange(0, 1000); bar->setValue(0); bar->setFormat("Waiting"); }
-	// an existing installation has nothing to install, only its game files to check
+	// an existing installation is copied and checked in one step
 	for (size_t row = 0; row + 1 < i.installProgress.size(); ++row) i.installProgress[row]->parentWidget()->setVisible(!linked);
-	i.show(Page::install, linked ? "Checking Battlefield 2" : "Installing Battlefield 2", "Cancel", false);
+	i.show(Page::install, linked ? "Copying Battlefield 2" : "Installing Battlefield 2", "Cancel", false);
 }
 void Window::ShowVoice(const assistant::VoiceSettings& settings, bool profiles) {
 	m_Impl->playback = settings.playbackVolume; m_Impl->volume->setValue(int(settings.captureVolume * 1000));
@@ -931,12 +931,12 @@ void Window::SetProgress(const Progress& progress) {
 	if (progress.phase == "disc" || progress.phase == "disc-xp1" || progress.phase == "preserveRenderer") row = 0;
 	else if (progress.phase == "patch141" || progress.phase == "patch141-xp1") row = 1;
 	else if (progress.phase == "overlay150") row = 2;
-	else if (progress.phase == "verify") row = 3;
+	else if (progress.phase == "verify" || progress.phase == "existing") row = 3;
 	if (row < 0) {
 		i.installStatus->setText(total ? QString("Checking your media… %1%").arg(qRound(fraction * 100)) : "Checking your media…");
 		return;
 	}
-	i.installStatus->setText(row == 3 ? "Verifying installed game data…" : progress.phase == "patch141-xp1" ? "Applying the Special Forces patch…" : "Installing game data…");
+	i.installStatus->setText(progress.phase == "existing" ? "Copying the game files…" : row == 3 ? "Verifying installed game data…" : progress.phase == "patch141-xp1" ? "Applying the Special Forces patch…" : "Installing game data…");
 	// Completed stages remain full, including the DVD while its renderer is preserved.
 	for (int previous = 0; previous < row + (progress.phase == "preserveRenderer" ? 1 : 0); ++previous) {
 		auto bar = i.installProgress[previous];
