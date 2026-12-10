@@ -107,43 +107,48 @@ int main(int argc, char** argv) {
         check(report.missingLocalization == 1 && report.scripts.empty(), "German is missing, the scripts match");
         check(session::currentGeneration(support) == game && session::currentEdition(support) == setup::DiscEdition::BF2, "the linked generation is current");
         check(session::linkedSource(support) == folder, "the receipt names the folder");
-        check(setup::is_link(fs::symlink_status(game / "mods/bf2")) && setup::leadsIntoFolder(game / "mods/bf2", folder), "mods/bf2 is a link into the folder");
+        check(!setup::is_link(fs::symlink_status(game / "mods/bf2")) && read(game / "mods/bf2/objects_client.zip") == "objects", "mods/bf2 is a copy");
+        check(read(game / "mods/bf2/settings/maplist.con") == "my own maplist", "the folder's settings are copied as they are");
         check(setup::leadsIntoFolder(game / "mods/mymod", folder), "the folder's own mods are linked");
-        check(setup::is_link(fs::symlink_status(game / "python")) && setup::is_link(fs::symlink_status(game / "Admin")), "the script folders are linked, spelled as in the folder");
-        check(read(fs::canonical(game / "pylib-2.3.4.zip")) == "pylib", "pylib-2.3.4.zip is there");
-        check(!fs::exists(game / "BF2.exe") && !fs::exists(game / "bf2hbc.dll") && !fs::exists(game / "pb"), "no binary of the folder is linked");
+        check(read(game / "python/bf2/gamelogic.py") == "logic" && read(game / "admin/default.py") == "admin" && read(game / "pylib-2.3.4.zip") == "pylib", "the scripts are copied");
+        check(!fs::exists(game / "BF2.exe") && !fs::exists(game / "bf2hbc.dll") && !fs::exists(game / "pb"), "no binary of the folder is copied");
+        check(!fs::exists(game / "mods/bf2/localization/german"), "a missing language is not made up");
         auto mods = setup::find_mods(game, setup::DiscEdition::BF2, {}, folder);
         check(mods.size() == 2 && mods[0].directory == "bf2" && mods[1].directory == "mymod", "the game offers Battlefield 2 and the folder's mod");
         check(snapshot(folder) == before, "nothing was written into the folder");
 
         auto stamp = setup::linkedStamp(game, manifest);
         check(setup::linkedStampMatches(game, manifest, stamp), "the stamp matches right after the verification");
-        write(folder / "mods/bf2/settings/maplist.con", "saved by the game");
+        write(game / "mods/bf2/settings/maplist.con", "saved by the game");
         check(setup::linkedStampMatches(game, manifest, stamp), "saved settings keep the stamp");
+        check(snapshot(folder) == before, "settings the game saves stay in OpenBF2's copy");
         std::this_thread::sleep_for(std::chrono::milliseconds(20));
-        write(folder / "python/bf2/GameLogic.py", "changed logic");
+        write(game / "python/bf2/gamelogic.py", "changed logic");
         check(!setup::linkedStampMatches(game, manifest, stamp), "a changed script needs the full verification");
         setup::verifyLinked(game, manifest, {}, &report);
         check(report.scripts == std::vector<std::string>{"python/bf2/gamelogic.py"}, "a changed script is reported, not refused");
         stamp = setup::linkedStamp(game, manifest);
-        write(folder / "mods/bf2/Localization/German/german.utxt", "not german");
+        write(game / "mods/bf2/localization/german/german.utxt", "not german");
         check(!setup::linkedStampMatches(game, manifest, stamp), "a language which appeared is checked");
         check(failure([&] { setup::verifyLinked(game, manifest); }).find("mods/bf2/localization/german/german.utxt (differs)") != std::string::npos, "a present language must match");
-        fs::remove_all(folder / "mods/bf2/Localization/German");
-        write(folder / "mods/bf2/Objects_client.zip", "modified");
+        fs::remove_all(game / "mods/bf2/localization/german");
+        write(game / "mods/bf2/objects_client.zip", "modified");
         check(!setup::linkedStampMatches(game, manifest, stamp), "a changed asset fails the stamp");
         auto changed = failure([&] { setup::verifyLinked(game, manifest); });
         check(changed.find("1 game file is missing or differs from Battlefield 2 1.50") != std::string::npos && changed.find("mods/bf2/objects_client.zip (differs)") != std::string::npos, "a changed asset is refused and named");
-        fs::remove(folder / "mods/bf2/Objects_client.zip");
+        fs::remove(game / "mods/bf2/objects_client.zip");
         check(failure([&] { setup::verifyLinked(game, manifest); }).find("mods/bf2/objects_client.zip (missing)") != std::string::npos, "a missing asset is refused and named");
+        write(game / "mods/bf2/objects_client.zip", "objects");
+        setup::verifyLinked(game, manifest);
 
-        // a failed link leaves the current installation alone
+        // a failed copy leaves the current installation alone
         auto current = read(support / "Setup/Current.txt");
-        check(!failure([&] { setup::linkExisting({folder, support, manifest, setup::DiscEdition::BF2, {}}, *platform); }).empty(), "a damaged installation is not linked");
+        write(folder / "mods/bf2/Objects_client.zip", "modified");
+        auto damaged = failure([&] { setup::linkExisting({folder, support, manifest, setup::DiscEdition::BF2, {}}, *platform); });
+        check(damaged.find("mods/bf2/objects_client.zip (differs)") != std::string::npos, "a damaged installation is not copied");
         check(read(support / "Setup/Current.txt") == current, "Current.txt stays");
         check(std::distance(fs::directory_iterator(support / "GameData"), fs::directory_iterator{}) == 1, "the failed generation was removed");
         write(folder / "mods/bf2/Objects_client.zip", "objects");
-        setup::verifyLinked(game, manifest);
 
         // mods come and go with the folder
         write(folder / "mods/newmod/mod.desc", "<title>New</title>");
@@ -151,15 +156,18 @@ int main(int argc, char** argv) {
         fs::remove_all(folder / "mods/mymod");
         setup::linkFolderMods(game, folder);
         check(setup::leadsIntoFolder(game / "mods/newmod", folder) && !fs::exists(fs::symlink_status(game / "mods/mymod")), "the links follow the folder's mods");
+        check(!setup::is_link(fs::symlink_status(game / "mods/bf2")), "the copy of bf2 stays");
 
-        check(!failure([&] { setup::linkExisting({folder, support, manifest, setup::DiscEdition::Complete, {}}, *platform); }).empty(), "Special Forces cannot be linked from an installation without it");
+        check(!failure([&] { setup::linkExisting({folder, support, manifest, setup::DiscEdition::Complete, {}}, *platform); }).empty(), "Special Forces cannot be taken from an installation without it");
         check(failure([&] { setup::linkExisting({support / "GameData", support, manifest, setup::DiscEdition::BF2, {}}, *platform); }).find("inside OpenBF2's own data folder") != std::string::npos, "the support root is refused");
 #if !defined(_WIN32)
         if (::geteuid() != 0) {
+            // only read: a read-only drive (an NTFS volume mounted by macOS) works
             fs::permissions(folder / "mods/bf2/settings", fs::perms::owner_read | fs::perms::owner_exec);
-            auto readOnly = failure([&] { setup::linkExisting({folder, support, manifest, setup::DiscEdition::BF2, {}}, *platform); });
+            auto copied = setup::linkExisting({folder, support, manifest, setup::DiscEdition::BF2, {}}, *platform);
             fs::permissions(folder / "mods/bf2/settings", fs::perms::owner_all);
-            check(readOnly.find("cannot write to this installation") != std::string::npos, "a read-only installation is refused");
+            check(read(copied / "mods/bf2/settings/maplist.con") == "my own maplist", "a read-only installation is copied");
+            setup::removeGeneration(copied);
         }
 #endif
 

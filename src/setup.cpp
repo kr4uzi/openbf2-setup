@@ -265,7 +265,7 @@ task<bool> Setup::VerifyGameData()
 
 	m_Window.ShowWelcome();
 	m_Window.Message("Game data could not be verified", failure + (source.empty() ? "\nInstall again from your disc to repair it."
-		: "\nRepair the installation in " + source.string() + " (on Steam: Properties, Installed Files, Verify integrity of game files), or install from your disc."));
+		: "\nChoose the installation in " + source.string() + " again with Use an Existing Installation… to copy its files anew (repair it first if needed; on Steam: Properties, Installed Files, Verify integrity of game files), or install from your disc."));
 	co_return false;
 }
 
@@ -457,7 +457,7 @@ task<std::optional<Installation>> Setup::LinkExisting()
 		failure = "Your installation was not changed.";
 	}
 	else if (title == "This installation cannot be used")
-		failure += "\nOpenBF2 uses the game files as they are. Repair the installation (on Steam: Properties, Installed Files, Verify integrity of game files), or install from your disc.";
+		failure += "\nOpenBF2 copies the game files as they are. Repair the installation (on Steam: Properties, Installed Files, Verify integrity of game files), or install from your disc.";
 
 	m_Window.ShowKeys(hasSpecialForces(m_Existing.edition), true);
 	m_Window.Message(title, failure);

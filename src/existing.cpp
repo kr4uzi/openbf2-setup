@@ -8,15 +8,13 @@
 #include <atomic>
 #include <chrono>
 #include <exception>
+#include <fstream>
 #include <map>
 #include <mutex>
 #include <set>
 #include <sstream>
 #include <stdexcept>
 #include <thread>
-#if !defined(_WIN32)
-#include <unistd.h>
-#endif
 
 namespace setup {
 namespace {
@@ -130,11 +128,16 @@ DiscEdition detectExisting(const fs::path& folder) {
     return DiscEdition::BF2;
 }
 
-void verifyLinked(const fs::path& game,const fs::path& manifest,const Control& control,LinkedReport* report) {
-    LinkedReport local;auto& out=report?*report:local;out={};
+namespace {
+// Checks the files of the manifest below `base` by their role (linkedRole), following links. With `copyTo`,
+// every file which is there is also written to its manifest path below `copyTo`, from the very bytes which
+// were checked. Throws, naming the files, when an asset or a settings file is missing or a file which must
+// match differs; scripts and missing languages go to `out`.
+void checkFiles(const fs::path& base,const fs::path& manifest,const Control& control,LinkedReport& out,const fs::path* copyTo) {
+    out={};
     struct Job {ManifestEntry entry;fs::path path;LinkedRole role;};
     std::vector<Job> jobs;std::vector<std::string> missing,differing;uint64_t total=0;
-    Resolver resolver(game);
+    Resolver resolver(base);
     for(const auto& e:readContentManifest(manifest)) {
         auto role=linkedRole(e.path);
         if(role==LinkedRole::unused)continue;
@@ -145,30 +148,45 @@ void verifyLinked(const fs::path& game,const fs::path& manifest,const Control& c
             else out.scripts.push_back(e.path);
             continue;
         }
-        if(role==LinkedRole::settings)continue;
+        // the game saves over its settings: they only have to exist, and a copy takes them as they are
+        if(role==LinkedRole::settings&&!copyTo)continue;
         // View refuses links: the file itself, wherever the links lead
-        jobs.push_back({e,fs::canonical(*path),role});total+=e.size;
+        auto file=fs::canonical(*path);
+        jobs.push_back({e,file,role});total+=role==LinkedRole::settings?fs::file_size(file):e.size;
     }
-    Progress progress{"verify","",0,total,0,jobs.size()};
+    Progress progress{copyTo?"existing":"verify","",0,total,0,jobs.size()};
     std::atomic<size_t> next{0};std::mutex mutex;std::exception_ptr error;
+    auto cancelled=[&]{if(control.cancelled&&control.cancelled->load())throw std::runtime_error("Cancelled");};
     auto work=[&] {
         try {
             for(;;) {
                 size_t index=next.fetch_add(1);if(index>=jobs.size())return;
-                if(control.cancelled&&control.cancelled->load())throw std::runtime_error("Cancelled");
+                cancelled();
                 const auto& job=jobs[index];
                 View view(job.path);Digest digest;
-                view.stream([&](const uint8_t* bytes,size_t n){
-                    if(control.cancelled&&control.cancelled->load())throw std::runtime_error("Cancelled");
-                    digest.update(bytes,n);
-                });
-                bool same=view.size()==job.entry.size&&digest.finish()==job.entry.hash;
+                if(copyTo) {
+                    auto target=*copyTo/fs::path(job.entry.path);
+                    std::error_code ignored;fs::create_directories(target.parent_path(),ignored);
+                    auto temp=target;temp+=".openbf2-part";
+                    std::ofstream stream(temp,std::ios::binary);
+                    check(bool(stream),"Cannot create "+temp.string());
+                    try {
+                        view.stream([&](const uint8_t* bytes,size_t n) {
+                            cancelled();digest.update(bytes,n);
+                            stream.write(reinterpret_cast<const char*>(bytes),std::streamsize(n));
+                            check(bool(stream),"Cannot write "+target.string()+" (is the disk full?)");
+                        });
+                        stream.close();check(bool(stream),"Cannot write "+target.string()+" (is the disk full?)");
+                        fs::rename(temp,target);
+                    } catch(...) {stream.close();fs::remove(temp,ignored);throw;}
+                } else view.stream([&](const uint8_t* bytes,size_t n){cancelled();digest.update(bytes,n);});
+                bool same=job.role==LinkedRole::settings||(view.size()==job.entry.size&&digest.finish()==job.entry.hash);
                 std::lock_guard<std::mutex> lock(mutex);
                 if(!same) {
                     if(job.role==LinkedRole::script)out.scripts.push_back(job.entry.path);
                     else differing.push_back(job.entry.path);
                 }
-                ++progress.completedFiles;progress.completedBytes+=job.entry.size;progress.path=job.entry.path;
+                ++progress.completedFiles;progress.completedBytes+=job.role==LinkedRole::settings?view.size():job.entry.size;progress.path=job.entry.path;
                 if(control.progress)control.progress(progress);
             }
         } catch(...) {std::lock_guard<std::mutex> lock(mutex);if(!error)error=std::current_exception();}
@@ -182,6 +200,12 @@ void verifyLinked(const fs::path& game,const fs::path& manifest,const Control& c
     for(const auto& name:differing)missing.push_back(name+" (differs)");
     check(missing.empty(),std::to_string(missing.size())+(missing.size()==1?" game file is missing or differs":" game files are missing or differ")+
         " from Battlefield 2 1.50:"+listed(missing));
+}
+}
+
+void verifyLinked(const fs::path& game,const fs::path& manifest,const Control& control,LinkedReport* report) {
+    LinkedReport local;
+    checkFiles(game,manifest,control,report?*report:local,nullptr);
 }
 
 std::string linkedStamp(const fs::path& game,const fs::path& manifest) {
@@ -267,13 +291,6 @@ fs::path linkExisting(const LinkOptions& o,Platform& platform,LinkedReport* repo
     check(!inside(folder,support)&&!inside(support,folder)&&folder!=support,"The installation cannot be inside OpenBF2's own data folder.");
     auto detected=detectExisting(folder);
     check(!hasSpecialForces(o.edition)||hasSpecialForces(detected),"This installation has no Special Forces.");
-#if !defined(_WIN32)
-    // the game saves its settings into mods/<mod>/settings/ of the folder, as Battlefield 2 does there
-    auto bf2=*spelled(*spelled(folder,"mods"),"bf2");
-    auto settings=spelled(bf2,"settings");
-    check(::access((settings?*settings:bf2).c_str(),W_OK)==0,"OpenBF2 cannot write to this installation (a read-only drive or folder?). "
-        "The game saves its settings there, as Battlefield 2 does.");
-#endif
     managedDirectory(support/"Setup");managedDirectory(support/"GameData");
     auto lock=platform.lock(support/"Setup/Install.lock");
     auto token=std::to_string(std::chrono::system_clock::now().time_since_epoch().count());
@@ -281,27 +298,17 @@ fs::path linkExisting(const LinkOptions& o,Platform& platform,LinkedReport* repo
     check(!fs::exists(fs::symlink_status(generation)),"The game data folder exists already: "+generation.string());
     fs::create_directory(generation);fs::permissions(generation,fs::perms::owner_all);
     try {
+        // the game's own files are copied, checked on the way: the folder is only read, also from a read-only drive
+        uint64_t needed=0;
+        for(const auto& e:readContentManifest(o.manifest))if(linkedRole(e.path)!=LinkedRole::unused)needed+=e.size;
+        auto available=platform.availableSpace(support/"GameData");
+        check(available>=needed+(uint64_t(256)<<20),"Not enough free space in "+(support/"GameData").string()+": copying the game files needs "+
+            std::to_string((needed+(uint64_t(1)<<30)-1)>>30)+" GB.");
+        LinkedReport local;
+        checkFiles(folder,o.manifest,o.control,report?*report:local,&generation);
+        // the folder's other mods stay where they are: linked, beside the copied bf2 (and xpack)
         linkFolderMods(generation,folder);
-        check(presentFile(Resolver(generation).find("mods/bf2/mod.desc")),"The installation's mods could not be linked into "+generation.string());
-        // the Python search path of the game (pylib-2.3.4.zip, python, admin), spelled as in the folder
-        for(const char* name:{"python","admin"}) {
-            auto directory=spelled(folder,name);std::error_code error;
-            if(!directory||!fs::is_directory(*directory,error))continue;
-            link_directory(*directory,generation/directory->filename(),error);
-            check(!error,"Cannot link "+directory->string()+": "+error.message());
-        }
-        if(auto zip=spelled(folder,"pylib-2.3.4.zip");presentFile(zip)) {
-            auto target=generation/zip->filename();std::error_code error;
-#if defined(_WIN32)
-            // a symbolic link to a file needs developer mode there; a hard link only the same volume
-            fs::create_hard_link(*zip,target,error);
-            if(error)fs::copy_file(*zip,target);
-#else
-            fs::create_symlink(*zip,target,error);
-            check(!error,"Cannot link "+zip->string()+": "+error.message());
-#endif
-        }
-        verifyLinked(generation,o.manifest,o.control,report);
+        check(presentFile(Resolver(generation).find("mods/bf2/mod.desc")),"The game files could not be copied into "+generation.string());
         auto source=folder.generic_u8string();
         auto receipt=std::string("openbf2-setup-linked-v1\n")+"source="+std::string(source.begin(),source.end())+"\n"+sha256(View(o.manifest))+"\n";
         if(o.edition==DiscEdition::Complete)receipt+="edition=complete\n";
