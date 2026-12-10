@@ -462,7 +462,7 @@ struct Window::Impl {
 		patch141 = well(patches, "Patch 1.41", Kind::patch141_chosen);
 		patch150 = well(patches, "Patch 1.5", Kind::patch150_chosen); patches->addStretch();
 		auto keys = page();
-		label(keys, "Enter the key from your copy. You can paste a complete key into any group.");
+		label(keys, "Enter the key from your copy. You can paste a complete key into any group. The Complete Collection on Steam has one key: enter it in both rows.");
 		baseKey = new KeyRow("Battlefield 2 CD key"); keys->addWidget(baseKey);
 		specialForces = new QCheckBox("Install Special Forces"); specialForces->setChecked(true); keys->addWidget(specialForces);
 		sfKey = new KeyRow("Special Forces CD key"); keys->addWidget(sfKey); keys->addStretch();

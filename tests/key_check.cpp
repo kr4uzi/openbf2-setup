@@ -15,14 +15,15 @@ std::string compact(std::string key) {
     for(char c:key)if(c!='-')result+=c>='a'&&c<='z'?char(c-'a'+'A'):c;
     return result;
 }
-void ownerKey(setup::KeyEdition edition,const char* input) {
+// A Steam Complete Collection key is valid for both products (bothProducts).
+void ownerKey(setup::KeyEdition edition,const char* input,bool bothProducts=false) {
     using setup::validateKey;
     check(validateKey(edition,input),"Owner key rejected (value withheld)");
     auto key=compact(input);
     check(key.size()==20,"Owner key normalization failed");
     check(validateKey(edition,key),"Compact owner key rejected");
     auto other=edition==setup::KeyEdition::BF2?setup::KeyEdition::SpecialForces:setup::KeyEdition::BF2;
-    check(!validateKey(other,key),"Key accepted for wrong product");
+    check(validateKey(other,key)==bothProducts,bothProducts?"Complete Collection key rejected for the other product":"Key accepted for wrong product");
     std::string grouped,lower=key;
     for(size_t i=0;i<key.size();++i){if(i&&i%4==0)grouped+='-';grouped+=key[i];}
     for(auto& c:lower)if(c>='A'&&c<='Z')c=char(c-'A'+'a');
@@ -39,10 +40,11 @@ int main(int argc,char** argv) {
     try {
         using setup::KeyEdition;using setup::validateKey;
         if(argc==2&&std::string(argv[1])=="--owner-keys") {
-            const auto bf2=std::getenv("BF2_TEST_KEY"),sf=std::getenv("BF2SF_TEST_KEY");
-            if(!bf2&&!sf){std::cout<<"Owner key checks skipped: no key environment variables supplied\n";return 77;}
+            const auto bf2=std::getenv("BF2_TEST_KEY"),sf=std::getenv("BF2SF_TEST_KEY"),cc=std::getenv("BF2CC_TEST_KEY");
+            if(!bf2&&!sf&&!cc){std::cout<<"Owner key checks skipped: no key environment variables supplied\n";return 77;}
             if(bf2)ownerKey(KeyEdition::BF2,bf2);
             if(sf)ownerKey(KeyEdition::SpecialForces,sf);
+            if(cc){ownerKey(KeyEdition::BF2,cc,true);ownerKey(KeyEdition::SpecialForces,cc,true);}
             std::cout<<checks<<" owner key checks passed; values withheld\n";return 0;
         }
         if(argc!=1)return 2;

@@ -74,7 +74,7 @@ Run cmake $options
 Write-Host '== build'
 Run cmake @('--build', $BuildDir)
 Write-Host '== test'
-foreach ($variable in 'SETUP_TEST_ISO', 'BF2_TEST_KEY', 'BF2SF_TEST_KEY') { Remove-Item "Env:$variable" -ErrorAction SilentlyContinue }
+foreach ($variable in 'SETUP_TEST_ISO', 'BF2_TEST_KEY', 'BF2SF_TEST_KEY', 'BF2CC_TEST_KEY') { Remove-Item "Env:$variable" -ErrorAction SilentlyContinue }
 Run ctest @('--test-dir', $BuildDir, '--output-on-failure')
 Write-Host '== installer'
 $app = Join-Path $BuildDir 'app'

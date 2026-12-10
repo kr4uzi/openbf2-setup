@@ -4,6 +4,7 @@
 
 namespace setup {
 // Products are independent of disc editions: Deluxe requires both products.
+// A Steam Complete Collection key is valid for both.
 enum class KeyEdition { BF2, SpecialForces };
 // Local retail checksum only; no activation or ownership verdict. Accepts ASCII
 // case-insensitive compact keys or five groups separated by single hyphens.

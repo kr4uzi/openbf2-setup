@@ -71,6 +71,17 @@ validate, so legacy format-only registry entries return to the key page and
 cannot enable Play. Serialization and format normalization alone are not
 validation APIs. Keys never enter validation logs or error messages.
 
+### Steam Complete Collection
+
+[CHOSEN, not recovered] Battlefield 2: Complete Collection as sold on Steam
+issues one key for both products. Its keys pass the same check under product
+number 133730 instead of the product of the row. A Steam player reported this
+with a working key in B2BF/OpenBF2 issue 124; no helper binary of that release
+was available for inspection. Both rows therefore also accept a key that
+passes under 133730, and the key page tells Complete Collection owners to
+enter their one key in both rows. A retail key still passes only for its own
+product.
+
 Passing proves agreement with this local retail checksum policy. It does not
 prove purchase, ownership, uniqueness, entitlement, an unused/unbanned key,
 online activation or multiplayer authentication. Some random strings can pass
@@ -85,9 +96,11 @@ retail checksum arithmetic; symbols outside its checksum representation and
 inconsistent redundancy also cannot match its comparison. No Windows code is
 executed by tests.
 
-`key_checks_owner` is opt-in through `BF2_TEST_KEY` and/or `BF2SF_TEST_KEY`.
-It skips (CTest code 77) when neither is supplied. It checks acceptance,
-presentation equivalence, wrong-product rejection and single-character
+`key_checks_owner` is opt-in through `BF2_TEST_KEY`, `BF2SF_TEST_KEY` and/or
+`BF2CC_TEST_KEY` (a Steam Complete Collection key). It skips (CTest code 77)
+when none is supplied. It checks acceptance, presentation equivalence,
+wrong-product rejection (for a Complete Collection key: acceptance for both
+products) and single-character
 corruption at every position, using only in-memory strings. It never prints
 or writes keys. Supply environment variables privately; do not put their values
 in shell commands, logs, fixtures or screenshots. Run it with:
