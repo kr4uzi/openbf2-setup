@@ -7,7 +7,8 @@
 
 setup::ClientLayout setup::macClientLayout(const std::filesystem::path& contents)
 {
-	return {contents / "MacOS/bf2_client", {contents / "MacOS/libdice_py.dylib", contents / "MacOS/libaidll.dylib"}};
+	return {contents / "MacOS/bf2_client", {contents / "MacOS/libdice_py.dylib", contents / "MacOS/libaidll.dylib",
+		contents / "MacOS/libopenal.1.dylib"}};
 }
 
 setup::ClientLayout setup::linuxClientLayout(const std::filesystem::path& root)

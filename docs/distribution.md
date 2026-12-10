@@ -19,10 +19,14 @@ artifact/
   bf2_client
   libdice_py.dylib
   libaidll.dylib
+  libopenal.1.dylib
+  OpenAL-Soft-NOTICE.txt, licenses/OpenAL-Soft-COPYING.txt,
+  licenses/OpenAL-Soft-patches/*.patch, openal-soft-<version>.tar.bz2
 ```
 
-CMake's `bf2_setup_client` target copies **only these files** into `Contents/MacOS`,
-alongside the assistant, and records their SHA-256 in
+CMake's `bf2_setup_client` target copies **only these files**: the four native files into `Contents/MacOS`,
+the OpenAL Soft licence material (LGPL) into `Contents/Resources/OpenAL-Soft`,
+and records the native files' SHA-256 in
 `Contents/Resources/Setup/client-artifact.sha256`; `build-release.sh` checks the
 artifact against that record, because the embedded copies are signed afterwards
 and no longer match the artifact byte for byte. Build the default target or `bf2_setup_client`; building
@@ -31,7 +35,7 @@ only `OpenBF2` does not run the import. This matches the client's existing
 as executable/dylib Mach-O with both arm64 and x86_64, without symlinks, absolute
 build dependencies or external rpaths. The source is never rewritten/re-signed.
 Other files (including Info.plist) are not copied. Disabling the artifact option
-and building removes the three earlier imported files from a reused build.
+and building removes the earlier imported files from a reused build.
 `-DSETUP_CLIENT_ALLOW_THIN=ON` (environment `SETUP_CLIENT_ALLOW_THIN=1` for the
 script) is a developer override: it accepts an artifact built for the host
 architecture only, prints a warning and checks dependencies/rpaths for that

@@ -376,7 +376,7 @@ int main(int argc,char** argv){
         check(session::currentGeneration(support)==support/"GameData/1.50-1234","generation resolution");
         auto contents=root/"Contents";fs::create_directories(contents/"MacOS");
         check(!session::clientPresent(contents),"absent client present");
-        for(auto item:{"bf2_client","libdice_py.dylib","libaidll.dylib"})write(contents/"MacOS"/item,"synthetic placeholder, never executed");
+        for(auto item:{"bf2_client","libdice_py.dylib","libaidll.dylib","libopenal.1.dylib"})write(contents/"MacOS"/item,"synthetic placeholder, never executed");
         check(!session::clientPresent(contents),"nonexecutable client present");fs::permissions(contents/"MacOS/bf2_client",fs::perms::owner_all);
         rejects([&]{session::clientLaunch(contents,support);},"launch accepted legacy format-only key");
         check(session::currentEdition(support)==setup::DiscEdition::BF2,"v1 edition compatibility");

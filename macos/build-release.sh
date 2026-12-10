@@ -5,7 +5,8 @@
 #   macos/build-release.sh CLIENT_DIR OUTPUT.dmg [BUILD_DIR]
 #
 # CLIENT_DIR must satisfy docs/client-artifact.md (bf2_client, libdice_py.dylib,
-# libaidll.dylib; each arm64 + x86_64). OUTPUT.dmg must not exist. BUILD_DIR
+# libaidll.dylib, libopenal.1.dylib, each arm64 + x86_64, and the OpenAL Soft
+# licence material). OUTPUT.dmg must not exist. BUILD_DIR
 # defaults to openbf2-setup-build beside OUTPUT.dmg and may be reused between
 # runs; relative OUTPUT.dmg and BUILD_DIR are resolved against the current
 # directory. SETUP_SIGN_IDENTITY selects a codesign identity; unset means ad-hoc.
@@ -38,7 +39,7 @@ if [[ -n "${SETUP_RELEASE_PRINT_PATHS:-}" ]]; then
   exit 0
 fi
 [[ ! -e "$output" ]] || fail "output already exists: $output"
-for item in bf2_client libdice_py.dylib libaidll.dylib; do
+for item in bf2_client libdice_py.dylib libaidll.dylib libopenal.1.dylib; do
   [[ -f "$client/$item" ]] || fail "missing client artifact: $client/$item"
   /usr/bin/lipo "$client/$item" -verify_arch arm64 x86_64 || fail "client artifact is not universal: $item"
 done
@@ -63,6 +64,15 @@ app="$build/macos/OpenBF2.app"
 record="$app/Contents/Resources/Setup/client-artifact.sha256"
 [[ -f "$record" ]] || fail "the build did not record the embedded client ($record)"
 (cd "$client" && /usr/bin/shasum -a 256 --status -c "$record") || fail 'the embedded client is not the given artifact'
+# Signing leaves resources as they are: the OpenAL Soft licence material must equal the artifact's, file for file.
+openal="$app/Contents/Resources/OpenAL-Soft"
+[[ -d "$openal" ]] || fail "the build did not embed the OpenAL Soft licence material ($openal)"
+(cd "$openal" && /usr/bin/find . -type f | /usr/bin/sort) > "$scratch/openal-files.txt"
+(cd "$client" && /usr/bin/find . -path ./OpenAL-Soft-NOTICE.txt -o -path ./licenses/OpenAL-Soft-COPYING.txt -o -path './licenses/OpenAL-Soft-patches/*.patch' -o -path './openal-soft-*.tar.bz2' | /usr/bin/sort) > "$scratch/openal-expected.txt"
+/usr/bin/cmp -s "$scratch/openal-files.txt" "$scratch/openal-expected.txt" || fail 'the embedded OpenAL Soft licence material lists other files than the artifact'
+while IFS= read -r file; do
+  /usr/bin/cmp -s "$client/$file" "$openal/$file" || fail "the embedded OpenAL Soft file differs from the artifact: $file"
+done < "$scratch/openal-files.txt"
 echo "== test"
 # -u clears the opt-in media/key tests so CI never needs proprietary inputs.
 env -u SETUP_TEST_ISO -u BF2_TEST_KEY -u BF2SF_TEST_KEY \

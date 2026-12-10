@@ -8,8 +8,9 @@ whose libraries live in `lib/` instead of `Contents/MacOS`.
 
 The setup app (`OpenBF2.app`, which is also the launcher) embeds the OpenBF2 macOS client at build
 time and starts it from the Play page. The engine build supplies the client as
-a directory; the setup build copies exactly three files out of it and never
-modifies, re-links or re-signs the source. This page is the contract between
+a directory; the setup build copies exactly four native files and the OpenAL
+Soft licence material out of it and never modifies, re-links or re-signs the
+source. This page is the contract between
 the two build systems.
 
 ## Directory layout
@@ -19,22 +20,37 @@ the two build systems.
   bf2_client          Mach-O executable, universal (arm64 + x86_64)
   libdice_py.dylib    Mach-O dynamic library, universal
   libaidll.dylib      Mach-O dynamic library, universal
+  libopenal.1.dylib   OpenAL Soft (with EAX), Mach-O dynamic library, universal
+  OpenAL-Soft-NOTICE.txt
+  licenses/OpenAL-Soft-COPYING.txt
+  licenses/OpenAL-Soft-patches/*.patch
+  openal-soft-<version>.tar.bz2       the exact source; exactly one
 ```
 
-Other files in the directory (maps, licences, README, the dedicated-server
-`bf2`) are ignored. Symlinks are rejected. Nothing else is read.
+`bf2_client` loads `libopenal.1.dylib` from its own folder at run time (it is not
+a link-time dependency, so `otool -L bf2_client` does not list it); without it
+the game has no sound. OpenAL Soft is LGPL, so its notice, licence, the patches
+applied and the exact source go into the bundle with it, at
+`Contents/Resources/OpenAL-Soft/` with the relative paths above. Other files in
+the directory (maps, other licences, README, the dedicated-server `bf2`) are
+ignored. Symlinks are rejected. Nothing else is read.
 
 ## Requirements checked by `macos/embed-client.sh`
 
-For each of the three files, for **both** architectures:
+For each of the four native files, for **both** architectures:
 
 | Check | Rule |
 | --- | --- |
 | Architectures | `lipo -verify_arch arm64 x86_64` succeeds (a thin file is rejected) |
 | File type | `bf2_client` is an executable Mach-O with the execute bit; the two libraries are `Mach-O ... dynamically linked shared library` |
-| Load commands | every dependency is under `/usr/lib/` or `/System/Library/`, or is one of the two sibling libraries referenced as `@rpath/`, `@loader_path/` or `@executable_path/` + name |
+| Load commands | every dependency is under `/usr/lib/` or `/System/Library/`, or is one of the two sibling libraries referenced as `@rpath/`, `@loader_path/` or `@executable_path/` + name; `libopenal.1.dylib` has install name `@rpath/libopenal.1.dylib` |
 | LC_RPATH | only `@loader_path` or `@executable_path`; `bf2_client` must have at least one of them (the libraries are loaded from the same `Contents/MacOS` directory) |
-| Links | no symlink for any of the three files, and no symlink at the destination |
+| Links | no symlink for any of the four files, and no symlink at the destination |
+| OpenAL Soft licence material | the notice, licence and every patch are regular files, and there is exactly one `openal-soft-*.tar.bz2`; `Resources/OpenAL-Soft` is replaced as a whole on every import |
+
+`build-release.sh` then checks the bundle against the artifact: the four native
+files by the SHA-256 record (signing rewrites them), and the files under
+`Resources/OpenAL-Soft` byte for byte, with no file missing or extra.
 
 The current OpenBF2 macOS build already satisfies the per-architecture rules:
 `bf2_client` links `@rpath/libdice_py.dylib`, `libaidll.dylib` has install name
@@ -52,7 +68,9 @@ only for developer builds on a machine whose engine build is single-arch;
 OpenBF2's `Code/Build/package_release.py --platform macos-arm64` and
 `--platform macos-x86_64` each produce `openbf2-macos-<arch>-client.zip`
 containing `openbf2-macos-<arch>-client/{bf2_client,libdice_py.dylib,libaidll.dylib,...}`.
-The release job merges the two legs into one directory:
+The release job merges the two legs into one directory. `libopenal.1.dylib` is
+built universal by the engine's OpenAL Soft step and is copied, together with its
+licence material, as it is:
 
 ```sh
 mkdir client-universal
@@ -62,6 +80,8 @@ for item in bf2_client libdice_py.dylib libaidll.dylib; do
        -output "client-universal/$item"
 done
 chmod +x client-universal/bf2_client
+# openal/: the engine's OpenAL Soft output (universal library, notice, licenses/, source archive)
+cp -R openal/libopenal.1.dylib openal/OpenAL-Soft-NOTICE.txt openal/licenses openal/openal-soft-*.tar.bz2 client-universal/
 ```
 
 Both legs must come from the same OpenBF2 revision. The setup build records
@@ -70,8 +90,8 @@ nothing about the engine revision; the OpenBF2 release notes should state it.
 To validate a directory without building the app:
 
 ```sh
-mkdir /tmp/embed-check
-bash macos/embed-client.sh client-universal /tmp/embed-check && rm -r /tmp/embed-check
+mkdir -p /tmp/embed-check/MacOS   # the licence material goes to MacOS/../Resources/OpenAL-Soft
+bash macos/embed-client.sh client-universal /tmp/embed-check/MacOS && rm -r /tmp/embed-check
 ```
 
 ## Runtime contract (what the setup app does with the client)

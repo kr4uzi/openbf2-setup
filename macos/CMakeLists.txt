@@ -14,7 +14,7 @@ target_sources(OpenBF2 PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/OpenBF2.icns")
 # Qt's frameworks and plugins go into the bundle (macdeployqt from the same Qt installation), then
 # everything is signed. Client artifacts are supplied by a separate engine build, never fetched here.
 find_program(SETUP_MACDEPLOYQT macdeployqt HINTS "${Qt6_DIR}/../../../bin" NO_DEFAULT_PATH REQUIRED)
-set(SETUP_CLIENT_ARTIFACT "" CACHE PATH "Local directory with bf2_client, libdice_py.dylib, libaidll.dylib (read-only)")
+set(SETUP_CLIENT_ARTIFACT "" CACHE PATH "Local directory with bf2_client, libdice_py.dylib, libaidll.dylib, libopenal.1.dylib and the OpenAL Soft licence material (read-only)")
 option(SETUP_CLIENT_ALLOW_THIN "Developer builds only: accept a client artifact built for the host architecture alone (DMG creation still rejects it)" OFF)
 if(SETUP_CLIENT_ARTIFACT)
   set(client_thin 0)
@@ -28,7 +28,8 @@ if(SETUP_CLIENT_ARTIFACT)
     DEPENDS OpenBF2 VERBATIM)
 else()
   add_custom_target(bf2_setup_client ALL
-    COMMAND "${CMAKE_COMMAND}" -E rm -f "$<TARGET_BUNDLE_DIR:OpenBF2>/Contents/MacOS/bf2_client" "$<TARGET_BUNDLE_DIR:OpenBF2>/Contents/MacOS/libdice_py.dylib" "$<TARGET_BUNDLE_DIR:OpenBF2>/Contents/MacOS/libaidll.dylib" "$<TARGET_BUNDLE_DIR:OpenBF2>/Contents/Resources/Setup/client-artifact.sha256"
+    COMMAND "${CMAKE_COMMAND}" -E rm -f "$<TARGET_BUNDLE_DIR:OpenBF2>/Contents/MacOS/bf2_client" "$<TARGET_BUNDLE_DIR:OpenBF2>/Contents/MacOS/libdice_py.dylib" "$<TARGET_BUNDLE_DIR:OpenBF2>/Contents/MacOS/libaidll.dylib" "$<TARGET_BUNDLE_DIR:OpenBF2>/Contents/MacOS/libopenal.1.dylib" "$<TARGET_BUNDLE_DIR:OpenBF2>/Contents/Resources/Setup/client-artifact.sha256"
+    COMMAND "${CMAKE_COMMAND}" -E rm -rf "$<TARGET_BUNDLE_DIR:OpenBF2>/Contents/Resources/OpenAL-Soft"
     COMMAND "${SETUP_MACDEPLOYQT}" "$<TARGET_BUNDLE_DIR:OpenBF2>" -always-overwrite
     COMMAND /bin/bash "${CMAKE_CURRENT_SOURCE_DIR}/sign-bundle.sh" "$<TARGET_BUNDLE_DIR:OpenBF2>"
     DEPENDS OpenBF2 VERBATIM)
