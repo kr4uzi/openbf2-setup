@@ -117,8 +117,9 @@ configures, builds, tests and packages in one step; the client directory
 contract is in [docs/client-artifact.md](docs/client-artifact.md).
 
 Optional `-DSETUP_CLIENT_ARTIFACT=/path/to/mac-metal/bin_macos` imports only the
-existing universal `bf2_client`, `libdice_py.dylib` and `libaidll.dylib`, all into
-Contents/MacOS for sibling-library loading. Add `-DSETUP_CLIENT_ALLOW_THIN=ON` only
+existing universal `bf2_client`, `libdice_py.dylib`, `libaidll.dylib` and
+`libopenal.1.dylib`, all into Contents/MacOS for sibling-library loading, and the
+OpenAL Soft licence material into Contents/Resources/OpenAL-Soft. Add `-DSETUP_CLIENT_ALLOW_THIN=ON` only
 for a developer build whose engine artifact exists for the host architecture
 alone; the DMG script still rejects such a bundle. Build all targets or
 `bf2_setup_client` to validate/import them. No client is fetched or built here.
