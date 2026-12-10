@@ -548,7 +548,8 @@ struct Window::Impl {
 		auto arguments = new QHBoxLayout;
 		auto argumentLabel = new QLabel("Arguments"); argumentLabel->setFont(smallFont); secondaryText(argumentLabel);
 		arguments->addWidget(argumentLabel); arguments->addStretch();
-		launcherNote = new QLabel; launcherNote->setTextFormat(Qt::PlainText); launcherNote->setWordWrap(true); launcherNote->setFont(smallFont);
+		// one line: a wrapping label switches the window to height-for-width, which Qt answers with the tallest page
+		launcherNote = new QLabel; launcherNote->setTextFormat(Qt::PlainText); launcherNote->setFont(smallFont);
 		launcherNote->setAlignment(Qt::AlignRight | Qt::AlignVCenter); arguments->addWidget(launcherNote, 1); launcher->addLayout(arguments);
 		auto commandRow = new QHBoxLayout; commandRow->setSpacing(6);
 		unlock = new QToolButton; unlock->setObjectName("commandLineLock"); unlock->setCheckable(true); unlock->setAutoRaise(true);
@@ -769,7 +770,9 @@ struct Window::Impl {
 	// at least the preferred size, and never smaller than the contents need: fonts and display scaling
 	// differ between systems (Windows with 150 % scaling, a larger system font)
 	void fit(QSize preferred) {
-		shell.layout()->activate();
+		// the layouts cache their hints until the event loop runs; a label shown or hidden just before must count
+		if (auto page = pages->currentWidget(); page && page->layout()) page->layout()->invalidate();
+		shell.layout()->invalidate(); shell.layout()->activate();
 		auto needed = shell.sizeHint().expandedTo(shell.minimumSizeHint());
 		shell.setMinimumSize(shell.minimumSize().expandedTo(shell.minimumSizeHint()));
 		shell.resize(preferred.expandedTo(needed));
