@@ -95,7 +95,9 @@ audits universal binaries, signs nested dylibs/client before the app, verifies
 strictly, adds an Applications shortcut, the background picture
 (`macos/dmg/background.png`, drawn by `make-background.swift`) and the Finder
 window layout (`macos/dmg/DS_Store`: app left, Applications right, arrow
-between) and runs `hdiutil create -format UDZO`. The layout file was made once
+between). It copies the app's icon to the volume as `.VolumeIcon.icns`, sets
+the volume's custom icon flag on a writable image, which it mounts for that
+without showing it in the Finder, and converts the image to UDZO. The layout file was made once
 with `macos/dmg/make-layout.sh`, which runs the Finder locally; CI only copies
 it, so no Finder automation runs there. Remake it when the background, the
 positions or the volume name change. The staging directory is always cleaned.
