@@ -10,6 +10,8 @@ enum class KeyEdition { BF2, SpecialForces };
 // case-insensitive compact keys or five groups separated by single hyphens.
 // No trimming, logging, I/O, mutable global state, or key reconstruction.
 bool validateKey(KeyEdition edition, std::string_view key);
+// A Steam Complete Collection key: the one key covers both products.
+bool completeCollectionKey(std::string_view key);
 // Shape only: twenty letters or digits, compact or in five hyphenated groups.
 bool keyFormat(const std::string& key);
 }

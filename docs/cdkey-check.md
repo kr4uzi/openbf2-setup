@@ -76,12 +76,14 @@ validation APIs. Keys never enter validation logs or error messages.
 [CHOSEN, not recovered] Battlefield 2: Complete Collection as sold on Steam
 issues one key for both products. Its keys pass the same check under product
 number 133730 instead of the product of the row. A Steam player reported this
-with a working key in B2BF/OpenBF2 issue 124. No helper binary of that release
+with a working key in B2BF/OpenBF2 issue 124, and a second Steam player
+confirmed that the release comes with a single key for both games. No helper binary of that release
 was available for inspection; the Complete Edition DVD's helpers are the two
 retail ones above plus a tool that only encrypts the stored key, so they do not
 show this number. The owner decided on 2026-12-10 to accept it on the report. Both rows therefore also accept a key that
-passes under 133730, and the key page tells Complete Collection owners to
-enter their one key in both rows. A retail key still passes only for its own
+passes under 133730. On a Deluxe key page, such a key in the Battlefield 2 row
+is shown in the Special Forces row as well, which is then locked; another key
+in the first row gives the Special Forces row back empty. A retail key still passes only for its own
 product.
 
 Passing proves agreement with this local retail checksum policy. It does not

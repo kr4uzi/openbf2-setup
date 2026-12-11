@@ -71,6 +71,9 @@ bool validateKey(KeyEdition edition, std::string_view key) {
     }
     return validForProduct(product,key)||validForProduct(completeCollectionProduct,key);
 }
+bool completeCollectionKey(std::string_view key) {
+    return validForProduct(completeCollectionProduct,key);
+}
 bool keyFormat(const std::string& key) {
     if(key.size()!=20 && key.size()!=24)return false;
     for(size_t i=0;i<key.size();++i) {

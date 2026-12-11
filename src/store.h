@@ -30,6 +30,8 @@ namespace setup {
 
 		// the local check of the retail key format, no statement about ownership
 		bool ValidKey(KeyEdition edition, const std::string& key) const;
+		// a Steam Complete Collection key, which is the Special Forces key as well
+		bool SharedKey(const std::string& key) const;
 		// a Deluxe installation needs the key of Special Forces as well
 		bool HasKeys(DiscEdition edition) const;
 		void SaveKeys(const KeyEntry& keys);

@@ -43,6 +43,8 @@ namespace setup {
 		std::string patch150 = "patch150.exe";
 		std::set<std::string> valid_keys{ "AAAAAAAAAAAAAAAAAAAA" };
 		std::set<std::string> valid_special_forces_keys{ "SSSSSSSSSSSSSSSSSSSS" };
+		// Steam Complete Collection keys: valid for both rows
+		std::set<std::string> shared_keys{ "CCCCCCCCCCCCCCCCCCCC" };
 		// an installation from an earlier run, and whether the record of its last full verification matches
 		std::optional<Installation> installed;
 		bool quick_record = true;
@@ -116,6 +118,8 @@ namespace setup {
 		KeyEntry keys;
 		std::map<PatchSlot, PatchStatus> patches;
 		std::map<KeyEdition, KeyStatus> key_status;
+		// the Special Forces row shows the Battlefield 2 key and is locked
+		bool shared_key = false;
 		std::vector<std::string> phases;
 		std::string status;
 		std::optional<MicrophoneStatus> microphone_status;

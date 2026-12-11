@@ -18,6 +18,8 @@ namespace {
 
 	const auto key = std::string{ "AAAAAAAAAAAAAAAAAAAA" };
 	const auto special_forces_key = std::string{ "SSSSSSSSSSSSSSSSSSSS" };
+	// a Steam Complete Collection key of the fake: one key for both products
+	const auto shared_key = std::string{ "CCCCCCCCCCCCCCCCCCCC" };
 	// another provider's file: a fallback domain and an entry of its own for one service, holding for ever
 	const auto example_file = std::string{ R"({"schema": 1, "provider": "Example", "services": {"*": "example.org", "gpcm": "10.0.0.2", "BF2Web": "stats.example.org"}})" };
 	// the fake support root's Setup/ (Store::LoadLaunch of the fake), and the argument which names a provider file there
@@ -197,6 +199,23 @@ int main()
 		check(g_Machine.deluxe_keys, "the second key row was not shown");
 		check(g_Machine.installed_special_forces == true && g_Machine.installed->edition == DiscEdition::Deluxe, "Special Forces was not installed");
 		check(g_Machine.saved_keys->special_forces_key == special_forces_key, "the Special Forces key was not saved");
+	});
+
+	run("a Complete Collection key fills the Special Forces row", [](FakeMachine& machine) {
+		machine.script = until_install("deluxe.iso", { shared_key, "", true });
+		append(machine.script, { click(Page::keys), click(Page::voice), quit() });
+	}, [] {
+		check(g_Machine.installed_special_forces == true, "Special Forces was not installed");
+		check(g_Machine.saved_keys->key == shared_key && g_Machine.saved_keys->special_forces_key == shared_key, "the one key was not saved for both products");
+	});
+
+	run("another key in the first row gives the Special Forces row back", [](FakeMachine& machine) {
+		machine.script = until_install("deluxe.iso", { shared_key, "", true });
+		append(machine.script, { { Kind::keys_edited, {}, { key, shared_key, true }, [](const FakeMachine& m) { return m.shared_key; } },
+			{ Kind::close, {}, {}, [](const FakeMachine& m) { return !m.shared_key; } } });
+	}, [] {
+		check(g_Machine.keys.special_forces_key.empty() && g_Machine.key_status[KeyEdition::SpecialForces] == KeyStatus::incomplete, "the Special Forces row kept the shared key");
+		check(!g_Machine.next_enabled && !called("install"), "the installation could start without a Special Forces key");
 	});
 
 	run("deluxe disc without Special Forces", [](FakeMachine& machine) {

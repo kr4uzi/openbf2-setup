@@ -155,7 +155,13 @@ task<int> exercise(Window& window, std::filesystem::path root) {
 	check(keyField != nullptr, "real key field missing");
 	QApplication::clipboard()->setText("zzzz-1111-yyyy-2222-xxxx"); QTest::keyClick(keyField, Qt::Key_V, Qt::ControlModifier);
 	co_await window.WaitForEvent(); check(window.Keys().key == "ZZZZ1111YYYY2222XXXX", "clipboard whole-key paste failed");
+	window.ShareKey(true); check(window.Keys().special_forces_key == "ZZZZ1111YYYY2222XXXX", "shared key not shown in the Special Forces row");
+	QLineEdit* sfField = nullptr;
+	for (auto top : QApplication::topLevelWidgets()) for (auto field : top->findChildren<QLineEdit*>()) if (field->accessibleName() == "Special Forces CD key group 1") sfField = field;
+	check(sfField && !sfField->isEnabled(), "shared Special Forces row still editable");
+	window.ShareKey(false); check(window.Keys().special_forces_key.empty() && sfField->isEnabled(), "Special Forces row not given back");
 	window.PasteKey(KeyEdition::SpecialForces, "ssss-ssss-ssss-ssss-ssss"); co_await window.WaitForEvent();
+	window.ShareKey(false); check(window.Keys().special_forces_key == "SSSSSSSSSSSSSSSSSSSS", "an unshared row lost its own key");
 	QCheckBox* sf = nullptr;
 	for (auto top : QApplication::topLevelWidgets()) for (auto box : top->findChildren<QCheckBox*>()) if (box->text() == "Install Special Forces") sf = box;
 	check(sf != nullptr, "Deluxe checkbox missing"); sf->click(); co_await window.WaitForEvent(); check(!window.Keys().install_special_forces, "Deluxe deselection ignored");

@@ -252,11 +252,21 @@ KeyEntry Window::Keys() const
 void Window::ClearKeys()
 {
 	g_Machine.keys = {};
+	g_Machine.shared_key = false;
 }
 
 void Window::SetKeyStatus(KeyEdition row, KeyStatus status)
 {
 	g_Machine.key_status[row] = status;
+}
+
+void Window::ShareKey(bool shared)
+{
+	if (shared)
+		g_Machine.keys.special_forces_key = g_Machine.keys.key;
+	else if (g_Machine.shared_key)
+		g_Machine.keys.special_forces_key.clear();
+	g_Machine.shared_key = shared;
 }
 
 void Window::SetProgress(const Progress& progress)
@@ -417,7 +427,12 @@ bool Store::HasInstallation() const
 
 bool Store::ValidKey(KeyEdition edition, const std::string& key) const
 {
-	return (edition == KeyEdition::BF2 ? g_Machine.valid_keys : g_Machine.valid_special_forces_keys).contains(key);
+	return g_Machine.shared_keys.contains(key) || (edition == KeyEdition::BF2 ? g_Machine.valid_keys : g_Machine.valid_special_forces_keys).contains(key);
+}
+
+bool Store::SharedKey(const std::string& key) const
+{
+	return g_Machine.shared_keys.contains(key);
 }
 
 bool Store::HasKeys(DiscEdition) const

@@ -24,6 +24,7 @@ void ownerKey(setup::KeyEdition edition,const char* input,bool bothProducts=fals
     check(validateKey(edition,key),"Compact owner key rejected");
     auto other=edition==setup::KeyEdition::BF2?setup::KeyEdition::SpecialForces:setup::KeyEdition::BF2;
     check(validateKey(other,key)==bothProducts,bothProducts?"Complete Collection key rejected for the other product":"Key accepted for wrong product");
+    check(setup::completeCollectionKey(key)==bothProducts,bothProducts?"Complete Collection key not recognised":"Retail key taken for a Complete Collection key");
     std::string grouped,lower=key;
     for(size_t i=0;i<key.size();++i){if(i&&i%4==0)grouped+='-';grouped+=key[i];}
     for(auto& c:lower)if(c>='A'&&c<='Z')c=char(c-'A'+'a');
@@ -60,7 +61,7 @@ int main(int argc,char** argv) {
             // Format-correct placeholders, all rejected by the retail checksum.
             for(auto bad:{"AAAAAAAAAAAAAAAAAAAA","22222222222222222222",
                           "ABCD-EFGH-1234-5678-IJKL","1111-2222-3333-4444-5555"})
-                check(!validateKey(edition,bad),"Format-only placeholder accepted");
+                check(!validateKey(edition,bad)&&!setup::completeCollectionKey(bad),"Format-only placeholder accepted");
             // Damaged checksum positions: neither 0 nor 1 can represent a
             // retail checksum symbol, independent of the remaining payload.
             for(size_t position:{size_t(2),size_t(4),size_t(5),size_t(7),size_t(12),size_t(1),size_t(3)}) {
