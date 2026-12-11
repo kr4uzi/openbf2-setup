@@ -40,7 +40,7 @@ cmake -S "$repo" -B "$build/compile" -G Ninja -DCMAKE_BUILD_TYPE=Release \
   -DOPENBF2_RELEASE="${OPENBF2_RELEASE:-}"
 rg -q '#define BOOST_LIB_VERSION "1_89"' "$SETUP_BOOST_ROOT/boost/version.hpp"
 cmake --build "$build/compile" -j"${SETUP_JOBS:-4}"
-env -u BF2_TEST_KEY -u BF2SF_TEST_KEY -u SETUP_TEST_ISO ctest --test-dir "$build/compile" --output-on-failure
+env -u BF2_TEST_KEY -u BF2SF_TEST_KEY -u BF2CC_TEST_KEY -u SETUP_TEST_ISO ctest --test-dir "$build/compile" --output-on-failure
 cmake --install "$build/compile" --prefix "$build/app"
 revision=$(git -C "$repo" rev-parse HEAD)
 # Refuse falsely attributing a dirty source tree to a clean revision.

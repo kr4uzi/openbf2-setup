@@ -359,6 +359,8 @@ public:
 		if (changed) changed();
 	}
 	std::string value() const { QString value; for (auto field : fields) value += field->text(); return value.toStdString(); }
+	// shows a key without reporting an edit
+	void show(const std::string& key) { auto value = QString::fromStdString(key); for (size_t i = 0; i < fields.size(); ++i) fields[i]->setText(value.mid(i * 4, 4)); }
 	void clear() { for (auto field : fields) field->clear(); }
 };
 }
@@ -408,6 +410,8 @@ struct Window::Impl {
 	FileWell *disc, *patch141, *patch150;
 	FolderWell* folder;
 	KeyRow *baseKey, *sfKey;
+	// the Special Forces row shows the Battlefield 2 key, a Steam Complete Collection key
+	bool sharedKey = false;
 	QCheckBox *specialForces, *movies, *fullscreen, *always, *boost;
 	QComboBox* mods;
 	QLineEdit *server, *password, *player, *command;
@@ -462,12 +466,12 @@ struct Window::Impl {
 		patch141 = well(patches, "Patch 1.41", Kind::patch141_chosen);
 		patch150 = well(patches, "Patch 1.5", Kind::patch150_chosen); patches->addStretch();
 		auto keys = page();
-		label(keys, "Enter the key from your copy. You can paste a complete key into any group.");
+		label(keys, "Enter the key from your copy. You can paste a complete key into any group. The Complete Collection on Steam has one key for both games: enter it in the first row.");
 		baseKey = new KeyRow("Battlefield 2 CD key"); keys->addWidget(baseKey);
 		specialForces = new QCheckBox("Install Special Forces"); specialForces->setChecked(true); keys->addWidget(specialForces);
 		sfKey = new KeyRow("Special Forces CD key"); keys->addWidget(sfKey); keys->addStretch();
 		baseKey->changed = sfKey->changed = [this] { send(Kind::keys_edited); };
-		QObject::connect(specialForces, &QCheckBox::toggled, &shell, [this](bool checked) { sfKey->setEnabled(checked); send(Kind::keys_edited); });
+		QObject::connect(specialForces, &QCheckBox::toggled, &shell, [this](bool checked) { sfKey->setEnabled(checked && !sharedKey); send(Kind::keys_edited); });
 		auto install = page();
 		installStatus = label(install, "Checking your media…");
 		installStatus->setObjectName("installStatus");
@@ -919,10 +923,17 @@ void Window::SetPatch(PatchSlot slot, PatchStatus status, double fraction) {
 	well->progress->setVisible(status == PatchStatus::checking); well->progress->setValue(int(std::clamp(fraction, 0.0, 1.0) * 1000));
 }
 KeyEntry Window::Keys() const { return {m_Impl->baseKey->value(), m_Impl->sfKey->value(), m_Impl->specialForces->isChecked()}; }
-void Window::ClearKeys() { m_Impl->baseKey->clear(); m_Impl->sfKey->clear(); }
+void Window::ClearKeys() { m_Impl->baseKey->clear(); m_Impl->sfKey->clear(); m_Impl->sharedKey = false; m_Impl->sfKey->setEnabled(m_Impl->specialForces->isChecked()); }
+void Window::ShareKey(bool shared) {
+	auto& i = *m_Impl;
+	if (shared) i.sfKey->show(i.baseKey->value());
+	else if (i.sharedKey) i.sfKey->clear();
+	i.sharedKey = shared;
+	i.sfKey->setEnabled(i.specialForces->isChecked() && !shared);
+}
 void Window::SetKeyStatus(KeyEdition row, KeyStatus status) {
 	auto key = row == KeyEdition::BF2 ? m_Impl->baseKey : m_Impl->sfKey;
-	key->status->setText(status == KeyStatus::valid ? "Key accepted" : status == KeyStatus::invalid ? "Check this key" : status == KeyStatus::not_installed ? "Not selected for installation" : "Enter all 20 characters");
+	key->status->setText(status == KeyStatus::valid && row == KeyEdition::SpecialForces && m_Impl->sharedKey ? "Included in your Complete Collection key" : status == KeyStatus::valid ? "Key accepted" : status == KeyStatus::invalid ? "Check this key" : status == KeyStatus::not_installed ? "Not selected for installation" : "Enter all 20 characters");
 }
 void Window::SetProgress(const Progress& progress) {
 	auto& i = *m_Impl;

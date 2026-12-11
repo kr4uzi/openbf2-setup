@@ -16,15 +16,13 @@ uint32_t crcByte(uint32_t state, unsigned char byte) {
         state=(state>>1)^((state&1)?0xedb88320u:0u);
     return state;
 }
-}
 
-bool validateKey(KeyEdition edition, std::string_view key) {
-    uint32_t product;
-    switch(edition) {
-        case KeyEdition::BF2: product=119491;break;
-        case KeyEdition::SpecialForces: product=121351;break;
-        default:return false;
-    }
+// [CHOSEN, not recovered] Battlefield 2: Complete Collection as sold on Steam
+// issues one key for both products under this product number (reported with a working
+// Steam key in B2BF/OpenBF2 issue 124). No helper binary of that release was inspected.
+constexpr uint32_t completeCollectionProduct=133730;
+
+bool validForProduct(uint32_t product, std::string_view key) {
     if(key.size()!=20&&key.size()!=24)return false;
     std::array<char,20> compact{};
     size_t count=0;
@@ -61,6 +59,20 @@ bool validateKey(KeyEdition edition, std::string_view key) {
     for(int shift=25;shift>=0;shift-=5)
         crc=crcByte(crc,intermediateAlphabet[(intermediate>>shift)&31]);
     return crc==expected;
+}
+}
+
+bool validateKey(KeyEdition edition, std::string_view key) {
+    uint32_t product;
+    switch(edition) {
+        case KeyEdition::BF2: product=119491;break;
+        case KeyEdition::SpecialForces: product=121351;break;
+        default:return false;
+    }
+    return validForProduct(product,key)||validForProduct(completeCollectionProduct,key);
+}
+bool completeCollectionKey(std::string_view key) {
+    return validForProduct(completeCollectionProduct,key);
 }
 bool keyFormat(const std::string& key) {
     if(key.size()!=20 && key.size()!=24)return false;

@@ -75,7 +75,7 @@ while IFS= read -r file; do
 done < "$scratch/openal-files.txt"
 echo "== test"
 # -u clears the opt-in media/key tests so CI never needs proprietary inputs.
-env -u SETUP_TEST_ISO -u BF2_TEST_KEY -u BF2SF_TEST_KEY \
+env -u SETUP_TEST_ISO -u BF2_TEST_KEY -u BF2SF_TEST_KEY -u BF2CC_TEST_KEY \
   ctest --test-dir "$build" --output-on-failure -j"$jobs"
 echo "== dmg"
 SETUP_SIGN_IDENTITY="${SETUP_SIGN_IDENTITY:--}" /bin/bash "$repo/macos/build-dmg.sh" "$app" "$output"

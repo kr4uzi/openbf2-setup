@@ -596,6 +596,9 @@ task<void> Setup::EnterMissingKeys(bool deluxe)
 
 bool Setup::ShowKeyStatus(bool deluxe)
 {
+	if (deluxe)
+		m_Window.ShareKey(m_Store.SharedKey(m_Window.Keys().key));
+
 	auto keys = m_Window.Keys();
 	auto status = [&](KeyEdition edition, const std::string& key) {
 		if (m_Store.ValidKey(edition, key))

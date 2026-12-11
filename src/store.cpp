@@ -27,6 +27,11 @@ bool Store::ValidKey(KeyEdition edition, const std::string& key) const
 	return validateKey(edition, key);
 }
 
+bool Store::SharedKey(const std::string& key) const
+{
+	return completeCollectionKey(key);
+}
+
 bool Store::HasKeys(DiscEdition edition) const
 {
 	return assistant::storedKey(m_Support) && (!hasSpecialForces(edition) || assistant::storedKey(m_Support, true));

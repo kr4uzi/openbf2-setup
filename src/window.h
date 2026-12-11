@@ -96,6 +96,9 @@ namespace setup {
 		KeyEntry Keys() const;
 		void ClearKeys();
 		void SetKeyStatus(KeyEdition row, KeyStatus status);
+		// shared: the Battlefield 2 key covers Special Forces too (Steam Complete Collection). The Special Forces
+		// row then shows that key and cannot be edited; ending a share empties the row again
+		void ShareKey(bool shared);
 
 		void SetProgress(const Progress& progress);
 		// replaces the progress text, for the moment between a click on Cancel and the installer stopping
